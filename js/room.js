@@ -15,7 +15,7 @@ var ROOM = (function (O) {
       if (bye[m.id] || m.t === 'hb' && q && m.q <= q.q) return; // ข้อความเก่าที่มาช้ากว่าจากอีกเซิร์ฟเวอร์
       if (m.t === 'hb') {
         if (!q) { if (others(true).length >= O.max - 1 && join > m.j) { if (!o.host && (r.state === 'lobby' || r.state === 'looking') && others(true).filter(function (x) { return x.j < join; }).length >= O.max - 1) r.state = 'full'; return; } q = r.peers[m.id] = { id: m.id, p: 0 }; }
-        q.q = num(m.q, 0, 1e9); q.at = now(); if (q.out && !q.left) q.out = false; if (q.left) return; q.n = WHO.clean(m.n, 10); q.c = look(m.c); q.j = num(m.j, 0, 9e15); q.ph = m.ph === 'race' ? 'race' : 'lobby'; q.s = num(m.s, 0, 60); if (!r.over) q.p = num(m.p, 0, 1); q.w = typeof m.w === 'string' && Object.prototype.hasOwnProperty.call(ART.WEAR, m.w) ? m.w : ''; if (m.r && r.race && m.r === r.race.r) points(q, m);
+        q.q = num(m.q, 0, 1e9); q.at = now(); if (q.out && !q.left) q.out = false; if (q.left) return; q.n = WHO.clean(m.n, 10); q.c = look(m.c); q.j = num(m.j, 0, 9e15); q.ph = m.ph === 'race' ? 'race' : 'lobby'; q.s = num(m.s, 0, 60); if (!r.over && !q.f && !(q.gz && !m.z)) q.p = num(m.p, 0, 1); q.w = typeof m.w === 'string' && Object.prototype.hasOwnProperty.call(ART.WEAR, m.w) ? m.w : ''; if (m.r && r.race && m.r === r.race.r) points(q, m);
         if (m.r && Array.isArray(m.i) && (!r.race || r.race.r !== m.r) && r.state !== 'result') begin({ r: String(m.r).slice(0, 12), seed: num(m.e, 0, 2e9), ids: m.i.slice(0, 4).map(String) }, now() - num(m.T, 0, 9e5));
         if (m.f && r.race && m.r === r.race.r) finish(q, num(m.f, 1, 9999)); else if (m.f && r.race && !m.r) finish(q, num(m.f, 1, 9999));
         if (r.state === 'looking') r.state = 'lobby'; boss();
@@ -53,7 +53,7 @@ var ROOM = (function (O) {
       }
     };
     r.start = function () { if (!r.host || others(true).length + 1 < O.min) return; var rc = { r: Math.random().toString(36).slice(2, 9), seed: Math.floor(Math.random() * 1e9), ids: r.list().map(function (q) { return q.id; }) }; say({ t: 'start', r: rc.r, e: rc.seed, i: rc.ids }, 4); begin(rc, now() + 3000); };
-    r.progress = function (p, g) { r.peers[me].p = p; if (!froze) r.peers[me].g = Math.round(g || 0); };
+    r.progress = function (p, g) { if (!froze) { r.peers[me].p = p; r.peers[me].g = Math.round(g || 0); } };
     r.launch = function (t) { if (!r.race || r.over || fin) return; fin = Math.round(t * 1000) / 1000; finish(r.peers[me], fin); say({ t: 'fin', r: r.race.r, f: fin, g: r.peers[me].g, z: 1 }, 4); hb(); };
     r.rivals = function () { return r.race ? others().filter(function (q) { return r.race.ids.indexOf(q.id) >= 0; }) : []; };
     r.canHit = function (q, last) { return !q.out && !q.f && !q.weak && !(q.s > 0) && !(last === q.id && r.rivals().filter(function (x) { return !x.out; }).length > 1); };
