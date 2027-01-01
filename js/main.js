@@ -321,18 +321,18 @@
 
   /* ---------- ออนไลน์ ---------- */
   function canNet() { var h = (self.location && location.hostname) || ''; return !!self.WebSocket && !!self.crypto && !!crypto.subtle && !self.claude && !/claude|anthropic/.test(h) && h !== ''; }
-  var FAIL = { connect: 'ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง', none: 'ไม่พบห้องนี้ เช็กรหัสอีกที', full: 'ห้องนี้เต็มแล้ว', gone: 'เน็ตหายเกิน 60 วินาที เลยออกจากการแข่งแล้ว' }, tried = 0;
+  var FAIL = { connect: 'ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง', none: 'ไม่พบห้องนี้ เช็กรหัสอีกที', full: 'ห้องนี้เต็มแล้ว', gone: 'เน็ตหายเกิน 60 วินาที เลยออกจากการแข่งแล้ว' };
   function enter(cd, host) {
-    SOUND.start(); joinErr = ''; var me = WHO.lead(lead); if (!host) tried = 9;
+    SOUND.start(); joinErr = ''; var me = WHO.lead(lead);
     room = ROOM.make({ code: cd, host: host, nick: WHO.nick || 'ผู้เล่น', look: me.look ? me.look.slice() : me.id, wear: wear, open: self.TESTNET || NET.open, on: {
       start: function (seed) { begin(seed, true); SOUND.play('count'); }, buffalo: function (from) { if (s && scene === 'play') K.addBuffalo(s, from); },
       over: function () { if (scene === 'play') { SOUND.music(true, true); go('couple'); } },
-      fail: function (w) { if (w === 'connect' && host && tried < 2) { tried++; room = null; return enter(newCode(tried + 1), true); } room = null; s = null; mark(''); awake(false); SOUND.music(false); joinErr = FAIL[w]; go('online'); }
+      fail: function (w) { room = null; s = null; mark(''); awake(false); SOUND.music(false); joinErr = FAIL[w]; go('online'); }
     } }); mark(cd); awake(true); go('room');
   }
   function mark(cd) { try { history.replaceState(null, '', location.pathname + location.search + (cd ? '#room-' + cd : '')); } catch (e) { } } // จำรหัสไว้ในที่อยู่ หน้าโหลดใหม่ก็กลับห้องเดิมได้
   var wl = null; function awake(on) { try { if (!on) { if (wl) wl.release(); wl = null; } else if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (q) { if (room) wl = q; else q.release(); }, function () { }); } catch (e) { } } // กันจอดับตอนรอเพื่อน
-  function newCode(r) { var q = String(r || 1); while (q.length < 6) q += Math.floor(Math.random() * 10); return q; }
+  function newCode() { var q = String(1 + Math.floor(Math.random() * 9)); while (q.length < 6) q += Math.floor(Math.random() * 10); return q; }
   function online() {
     ground(); head('เล่นกับเพื่อน', function () { go('home'); }); var X = V.VW / 2, w = Math.min(V.VW - 32, 350), x0 = X - w / 2;
     if (!canNet()) {
@@ -344,13 +344,13 @@
     panel(x0, 108, w, 400); T(c, 'ชื่อเล่นของคุณ', X, 140, 17, INK, 'center'); field(x0 + 20, 152, w - 40, 46, WHO.nick, 'เพื่อนจะเห็นชื่อนี้', function (v) { WHO.nick = v; });
     fitT(joinErr || 'ไม่เกิน 10 ตัวอักษร เพื่อนเห็นแค่ชื่อนี้กับหน้าตาตัวละคร', X, 222, 14, joinErr ? '#c8322b' : '#8a5a5a', w - 30, 'center'); var me = WHO.lead(lead); duo(skin(me.who), X, 308, 1.1, Math.floor(t * 5) % 4);
     var hc = linkCode(), P1 = [330, 58, { size: 23 }], P2 = [404, 54, { col: TEAL, size: 20 }], m = hc ? P2 : P1, j = hc ? P1 : P2; // มาจากลิงก์ของเพื่อน ให้ปุ่มเข้าห้องอยู่บนสุด
-    btn('make', 'สร้างห้องใหม่', x0 + 20, m[0], w - 40, m[1], m[2], function () { tried = 0; enter(newCode(1), true); });
+    btn('make', 'สร้างห้องใหม่', x0 + 20, m[0], w - 40, m[1], m[2], function () { enter(newCode(), true); });
     btn('join', hc ? 'เข้าห้อง ' + hc.slice(0, 3) + ' ' + hc.slice(3) : 'ใส่รหัสห้อง', x0 + 20, j[0], w - 40, j[1], j[2], function () { if (hc) { enter(hc, false); } else { code = ''; go('join'); } }); T(c, '2 ถึง 4 คน จุดก่อนชนะ แต้มเยอะสุดได้อีกตำแหน่ง', X, 488, 14, '#8a5a5a', 'center');
   }
-  function linkCode() { var q = /^#room-([123]\d{5})$/.exec((self.location && location.hash) || ''); return q ? q[1] : ''; }
+  function linkCode() { var q = /^#room-([1-9]\d{5})$/.exec((self.location && location.hash) || ''); return q ? q[1] : ''; }
   function joinView() {
     ground(); head('ใส่รหัสห้อง', function () { go('online'); }); var X = V.VW / 2, w = Math.min(V.VW - 32, 340), x0 = X - w / 2, i, k = (w - 20) / 6; for (i = 0; i < 6; i++) { A.rr(c, x0 + i * (k + 4), 104, k, 60, 12, i === code.length ? GOLD : CREAM); T(c, code[i] || '', x0 + i * (k + 4) + k / 2, 147, 34, INK, 'center'); }
-    ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'x', '0', 'ok'].forEach(function (q, i) { var bw = (w - 20) / 3, h = Math.min(70, (V.VH - 250) / 4), x = x0 + (i % 3) * (bw + 10), y = 190 + Math.floor(i / 3) * (h + 12), on = q === 'ok' && code.length < 6; btn('n' + q, q === 'x' ? 'ลบ' : q === 'ok' ? 'เข้าห้อง' : q, x, y, bw, h, { col: q === 'ok' ? PINK : q === 'x' ? '#8a5a5a' : CREAM, ink: q === 'ok' || q === 'x' ? '#fff' : INK, size: q === 'ok' || q === 'x' ? 19 : 28, off: on }, function () { if (q === 'x') code = code.slice(0, -1); else if (q === 'ok') { if (code.length === 6) { if (!/^[123]/.test(code)) { joinErr = FAIL.none; go('online'); } else enter(code, false); } } else if (code.length < 6) code += q; }); });
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'x', '0', 'ok'].forEach(function (q, i) { var bw = (w - 20) / 3, h = Math.min(70, (V.VH - 250) / 4), x = x0 + (i % 3) * (bw + 10), y = 190 + Math.floor(i / 3) * (h + 12), on = q === 'ok' && code.length < 6; btn('n' + q, q === 'x' ? 'ลบ' : q === 'ok' ? 'เข้าห้อง' : q, x, y, bw, h, { col: q === 'ok' ? PINK : q === 'x' ? '#8a5a5a' : CREAM, ink: q === 'ok' || q === 'x' ? '#fff' : INK, size: q === 'ok' || q === 'x' ? 19 : 28, off: on }, function () { if (q === 'x') code = code.slice(0, -1); else if (q === 'ok') { if (code.length === 6) { if (code[0] === '0') { joinErr = FAIL.none; go('online'); } else enter(code, false); } } else if (code.length < 6) code += q; }); });
   }
   function roomView() {
     ground(); head('ห้องแข่ง', leave); var X = V.VW / 2, w = Math.min(V.VW - 32, 350), x0 = X - w / 2; if (!room) return; var wait = room.state === 'connecting' || room.state === 'looking', l = room.list();
