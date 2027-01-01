@@ -1,0 +1,124 @@
+// ตัวเลขทุกตัวของเกมอยู่ในไฟล์นี้ไฟล์เดียว แก้ที่นี่แล้วเปลี่ยนทั้งเกม
+// หน่วย: ระยะ = ก้าว, เวลา = วินาที, เงิน = บาท
+var CFG = {
+  player: { speed: 3.8, dropReach: 1.25, pickReach: 1.25, stun: 0.8 },
+  basket: [8, 14, 24, 40],              // จำนวนชิ้นที่แบกได้ในแต่ละขั้น
+  shoes: [1, 1.15, 1.3],                // ความเร็วคูณ
+  bounds: { x0: -8.4, x1: 8.4, y0: -4.7, y1: 12.2 },
+
+  // ของแต่ละอย่าง: เก็บกี่วินาทีต่อชิ้น ปรุงกี่วินาทีต่อชุด ขายชุดละเท่าไร
+  items: {
+    rice:    { name: 'ข้าวเหนียว', raw: 'รวงข้าว',  place: 'นาข้าว',     gather: 0.32, cook: 0.9, price: 5 },
+    somtam:  { name: 'ส้มตำ',     raw: 'มะละกอ',   place: 'ต้นมะละกอ',  gather: 0.38, cook: 1.1, price: 10 },
+    fish:    { name: 'ปลาเผา',    raw: 'ปลา',      place: 'หนองปลา',    gather: 0.46, cook: 1.3, price: 18 },
+    chicken: { name: 'ไก่ย่าง',   raw: 'ไก่หมัก',  place: 'โต๊ะหมักไก่', gather: 0.52, cook: 1.5, price: 30 },
+    bamboo:  { name: 'ไม้ไผ่',    raw: 'ไม้ไผ่',   place: 'กอไผ่',      gather: 0.40, cook: 0,   price: 0 }
+  },
+  stalls: {
+    rice:    { x: -5.4, y: -6 }, somtam: { x: -1.8, y: -6 },
+    fish:    { x: 1.8, y: -6 },  chicken: { x: 5.4, y: -6 }
+  },
+  rawMax: 60,                            // ร้านหนึ่งเก็บของสดได้สูงสุด
+  sources: {
+    rice: { x: -5.6, y: 1.6, r: 1.9 }, somtam: { x: -2.2, y: 5.6, r: 1.7 },
+    fish: { x: 4.5, y: 3.9, r: 1.6 }, chicken: { x: 6.9, y: -0.6, r: 1.3 },
+    bamboo: { x: -6.2, y: 8.8, r: 1.9 }
+  },
+  pond: { x: 5.2, y: 6.2, rx: 2.5, ry: 1.9 },
+  mud: { x: 1.4, y: 4.6, r: 1.05, slow: 0.55, slipAt: 8, drop: 3, stun: 0.7, again: 5 },
+  pad: { x: 1.3, y: 0.9, r: 1.5 },
+
+  customers: {
+    every: 4.6, line: 4, patience: 45, walk: 2.6,
+    want: [1, 3], couple: 0.14, coupleWant: 2, couplePay: 1.5,
+    firstFree: 60                        // นาทีแรกไม่มีลูกค้าเดินหนี
+  },
+  helper: { speed: 2.7, cap: 5, slow: 1.5 },   // เก็บช้ากว่าผู้เล่น 1.5 เท่า
+
+  // แผ่นปลดล็อก: main = ต้องมีถึงจะจุดบั้งไฟได้, after = ต้องซื้ออะไรก่อนถึงจะโผล่
+  tiles: [
+    { id: 's_somtam',  name: 'ร้านส้มตำ',      cost: 50,   x: -1.8, y: -4.4, main: 1 },
+    { id: 'basket1',   name: 'ตะกร้า 14 ชิ้น',  cost: 60,   x: -2.9, y: -1.2, after: 's_somtam' },
+    { id: 'h_rice',    name: 'ลูกมือร้านข้าว',  cost: 90,   x: -7.3, y: -1.6, after: 's_somtam' },
+    { id: 's_fish',    name: 'ร้านปลาเผา',     cost: 220,  x: 1.8,  y: -4.4, main: 1, after: 's_somtam' },
+    { id: 'h_somtam',  name: 'ลูกมือร้านส้มตำ', cost: 200,  x: -4.5, y: 5.0, after: 's_fish' },
+    { id: 'basket2',   name: 'ตะกร้า 24 ชิ้น',  cost: 260,  x: -2.9, y: -1.2, after: 'basket1', need: 's_fish' },
+    { id: 'shoes1',    name: 'รองเท้าวิ่งไว',   cost: 180,  x: -2.3, y: 0.9, after: 's_fish' },
+    { id: 'stage',     name: 'เวทีหมอลำ',      cost: 400,  x: 3.4,  y: 10.2, after: 's_fish' },
+    { id: 's_chicken', name: 'ร้านไก่ย่าง',     cost: 600,  x: 5.4,  y: -4.4, main: 1, after: 's_fish' },
+    { id: 'h_fish',    name: 'ลูกมือร้านปลา',   cost: 380,  x: 2.6,  y: 2.9, after: 's_chicken' },
+    { id: 'h_chicken', name: 'ลูกมือร้านไก่',   cost: 600,  x: 7.2,  y: 1.9, after: 's_chicken' },
+    { id: 'truck',     name: 'รถอีแต๋น',       cost: 700,  x: -0.6, y: 10.2, after: 's_chicken' },
+    { id: 'basket3',   name: 'ตะกร้า 40 ชิ้น',  cost: 700,  x: -2.9, y: -1.2, after: 'basket2', need: 's_chicken' },
+    { id: 'shoes2',    name: 'รองเท้าวิ่งไวมาก', cost: 500,  x: -2.3, y: 0.9, after: 'shoes1', need: 's_chicken' },
+    { id: 'pad',       name: 'ลานบั้งไฟ',      cost: 1200, x: 1.3,  y: 0.9, main: 1, after: 's_chicken' },
+    { id: 'master',    name: 'จ้างช่างบั้งไฟ',   cost: 1800, x: 3.7,  y: 0.2, main: 1, after: 'pad', need: 'bamboo' },
+    { id: 'deco',      name: 'เอ้บั้งไฟ',       cost: 2400, x: 3.7,  y: 0.2, main: 1, after: 'master' }
+  ],
+  payDelay: 0.4,                         // ยืนนิ่งบนแผ่นเท่านี้ก่อนเงินจะไหล
+  bamboo: 30,                            // ไม้ไผ่ที่ต้องใช้
+  launchHold: 3,                         // ยืนจุดไฟค้างไว้กี่วินาที
+
+  stage: { faster: 0.65, more: 1 },      // หมอลำ: ลูกค้ามาไวขึ้น และสั่งเพิ่มคนละ 1
+  truck: { every: 28, load: 10, stalls: 2 },
+
+  events: {
+    gap: 14,                             // เหตุการณ์ป่วนห่างกันอย่างน้อย
+    buffalo: { after: 's_fish', first: 20, every: [70, 100], warn: 2, chase: 6.5, speed: 3.5, hit: 0.75, drop: 0.4, dropMax: 12, stun: 0.8, safe: 3, mudPay: 40 },
+    chicken: { after: 's_fish', first: 55, every: [75, 105], steal: 0.9, max: 6, reward: 30, speed: 3.0, reach: 1.1 },
+    stray:   { after: 's_fish', first: 95, every: [100, 140], last: 4, scare: 4, tip: 1.5, tipFor: 10, stun: 0.6 },
+    spicy:   { after: 's_somtam', first: 30, every: [55, 75], stay: 15, boost: 1.6, last: 8 },
+    hoarder: { after: 's_somtam', first: 70, every: [95, 130], stay: 20, see: 3.2, speed: 3.25, reach: 0.95, boost: 1.4, last: 6 },
+    muddle:  { after: 's_fish', first: 140, every: [110, 150], last: 8, reach: 1.1, pay: 20 },
+    parade:  { after: 'stage', first: 12, every: [110, 140], want: 15, pay: 1.5, stay: 40 },
+    pride:   { after: 's_chicken', first: 40, every: [110, 140], n: 8, speed: 1.7, near: 1.7, join: 3 }
+  },
+
+  // แต้มม่วน: ได้อย่างเดียว ไม่มีหัก แต่ละอย่างนับได้จำกัดครั้ง ถ่วงเวลาจึงไม่คุ้ม
+  points: {
+    chain: { p: 20, max: 12, name: 'ขายไม่ขาดมือ' },   // ขายติดกันครบ 10, 25, 50 แล้วทุก 50 ชุด
+    haul:  { p: 20, max: 6,  name: 'หาบทีเดียว 20 ชิ้น' },
+    dodge: { p: 30, max: 4,  name: 'หลบควายพ้น' },
+    mud:   { p: 50, max: 3,  name: 'ล่อควายลงโคลน' },
+    hen:   { p: 30, max: 4,  name: 'จับไก่จอมขโมย' },
+    khon:  { p: 50, max: 2,  name: 'เลี้ยงขบวนผีตาโขน' },
+    pride: { p: 50, max: 2,  name: 'เดินขบวนสายรุ้ง' },
+    share: { p: 30, max: 3,  name: 'จอมหวงยอมแบ่ง' },
+    fix:   { p: 20, max: 3,  name: 'ช่วยจดออเดอร์' },
+    stray: { p: 20, max: 3,  name: 'หลบบั้งไฟหลง' },
+    hot:   { p: 10, max: 5,  name: 'วิ่งเผ็ดจี๊ด' },
+    fin:   { p: 100, max: 1, name: 'จุดบั้งไฟสำเร็จ' },
+    early: [10, 25], every: 50, gap: 5, load: 20, // ขายติดกันครบ 10 กับ 25 ก็ได้แต้ม แล้วทุก 50, ขายติดกันกี่ชุด ขาดช่วงได้กี่วินาที หาบกี่ชิ้น
+    left: 2, until: 10 * 60              // เวลาที่เหลือจาก 10 นาที วินาทีละ 2 แต้ม (เล่นคนเดียว)
+  },
+
+  online: {
+    min: 2, max: 4, limit: 12 * 60,      // แข่งไม่เกิน 12 นาที
+    bell: 90, bellLast: 60, bellStart: 120, protect: 45, gone: 60, settle: 3, maxPoints: 1300
+  },
+  stars: [8 * 60, 11 * 60],              // 3 ดาวภายใน, 2 ดาวภายใน
+
+
+  patterns: [
+    { id: 'naga', name: 'ลายพญานาค' }, { id: 'khaoma', name: 'ลายผ้าขาวม้า' },
+    { id: 'khoon', name: 'ลายดอกคูน' }, { id: 'rainbow', name: 'ลายสายรุ้ง' },
+    { id: 'khit', name: 'ลายผ้าขิด', badge: 'chain' }, { id: 'tung', name: 'ลายธุง', badge: 'gold' },
+    { id: 'donut', name: 'ลายโดนัท', badge: 'friend' }, { id: 'hen', name: 'ลายไก่', badge: 'hen' }
+  ],
+
+  // ตราสะสม: ปลดล็อกแค่ความสวย ไม่มีผลกับการเล่น
+  // one = ทำให้ได้ในรอบเดียว, all = นับสะสมทุกรอบ ตัวที่นับอยู่ใน core.js (s.tally) และ main.js
+  badges: [
+    { id: 'first',  name: 'บั้งไฟลูกแรก',   do: 'จุดบั้งไฟให้ได้หนึ่งครั้ง',        k: 'fin',   all: 1,  wear: 'red',     gift: 'ผ้าขาวม้าแดง' },
+    { id: 'dodge',  name: 'ตีนไวหนีควาย',   do: 'หลบควายพ้น 3 ครั้งในรอบเดียว',    k: 'dodge', one: 3,  wear: 'indigo',  gift: 'ผ้าขาวม้าคราม' },
+    { id: 'spa',    name: 'สปาควาย',       do: 'ล่อควายลงโคลนรวม 3 ครั้ง',        k: 'mud',   all: 3,  wear: 'khoon',   gift: 'มงกุฎดอกคูน' },
+    { id: 'hen',    name: 'ไวกว่าไก่',      do: 'จับไก่จอมขโมยรวม 3 ตัว',         k: 'hen',   all: 3,  pat: 'hen',      gift: 'บั้งไฟลายไก่' },
+    { id: 'tall',   name: 'แบกสูงเทียมฟ้า',  do: 'แบกของครบ 40 ชิ้นพร้อมกัน',       k: 'top',   one: 40, wear: 'gold',    gift: 'ผ้าขิดทอง' },
+    { id: 'chain',  name: 'ขายไม่ขาดมือ',   do: 'ขายติดกัน 500 ชุดไม่ขาดช่วง',     k: 'best',  one: 500, pat: 'khit',    gift: 'บั้งไฟลายผ้าขิด' },
+    { id: 'khon',   name: 'เจ้าภาพผีตาโขน', do: 'ขายให้ขบวนผีตาโขนครบ 15 ชุด',    k: 'khon',  all: 1,  wear: 'mask',    gift: 'หน้ากากผีตาโขน' },
+    { id: 'friend', name: 'แบ่งกันกิน',     do: 'ตามจอมหวงของกินทันรวม 3 ครั้ง',   k: 'share', all: 3,  pat: 'donut',    gift: 'บั้งไฟลายโดนัท' },
+    { id: 'pride',  name: 'ม่วนนำกัน',      do: 'เดินร่วมขบวนสายรุ้งหนึ่งครั้ง',     k: 'pride', all: 1,  wear: 'rainbow', gift: 'ผ้าคล้องคอสายรุ้ง' },
+    { id: 'gold',   name: 'สามดาว',       do: 'จุดบั้งไฟภายใน 8 นาที',           k: 'star3', all: 1,  pat: 'tung',     gift: 'บั้งไฟลายธุง' }
+  ]
+};
+if (typeof module !== 'undefined') module.exports = CFG;
