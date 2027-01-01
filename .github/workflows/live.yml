@@ -1,0 +1,26 @@
+name: live-test
+on:
+  push:
+    branches: [lab]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm init -y >/dev/null && npm install playwright
+      - run: npx playwright install --with-deps webkit chromium
+      - run: node live.mjs
+        env:
+          GAME: https://nattaponyoorom-ux.github.io/muan-bangfai/
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
+          retention-days: 3
