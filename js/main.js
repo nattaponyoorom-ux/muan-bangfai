@@ -321,7 +321,7 @@
 
   /* ---------- ออนไลน์ ---------- */
   function canNet() { var h = (self.location && location.hostname) || ''; return !!self.WebSocket && !!self.crypto && !!crypto.subtle && !self.claude && !/claude|anthropic/.test(h) && h !== ''; }
-  var FAIL = { connect: 'ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง', none: 'ไม่พบห้องนี้ เช็กรหัสอีกที', full: 'ห้องนี้เต็มแล้ว', gone: 'เน็ตหายเกิน 60 วินาที เลยออกจากการแข่งแล้ว' };
+  var FAIL = { connect: 'ต่อห้องไม่ได้ ลองสลับไปใช้เน็ตมือถือ', none: 'ไม่พบห้องนี้ เช็กรหัสอีกที', full: 'ห้องนี้เต็มแล้ว', gone: 'เน็ตหายเกิน 60 วินาที เลยออกจากการแข่งแล้ว' };
   function enter(cd, host) {
     SOUND.start(); joinErr = ''; var me = WHO.lead(lead);
     room = ROOM.make({ code: cd, host: host, nick: WHO.nick || 'ผู้เล่น', look: me.look ? me.look.slice() : me.id, wear: wear, open: self.TESTNET || NET.open, on: {

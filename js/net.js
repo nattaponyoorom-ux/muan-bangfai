@@ -2,7 +2,7 @@
 // วิธีที่ใช้: ฝากข้อความผ่านเซิร์ฟเวอร์ MQTT สาธารณะ (ฟรี ไม่ต้องมีบัญชี ไม่มีรหัสลับ) ข้อความเข้ารหัสด้วยรหัสห้อง
 // ต่อทุกที่พร้อมกันและส่งซ้ำทุกที่ ขอแค่มีสักที่ที่ทุกคนต่อถึงก็แข่งกันได้ ตัวเกมตัดข้อความซ้ำเอง
 var NET = (function () {
-  var RELAYS = ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  var RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   var enc = new TextEncoder(), dec = new TextDecoder();
   function str(x) { var b = enc.encode(x), o = new Uint8Array(b.length + 2); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; }
   function pack(type) { // ประกอบแพ็กเก็ต MQTT 3.1.1
