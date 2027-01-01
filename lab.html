@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="th"><meta charset="utf-8"><meta name="robots" content="noindex"><title>ทดสอบชั่วคราว</title>
 <style>body{margin:0;font:13px sans-serif;background:#222;color:#fff}iframe{border:0;width:390px;height:700px;margin:4px;background:#8f1c4e}#f{white-space:nowrap}pre{margin:6px;white-space:pre-wrap;user-select:text}</style>
-<div><button id="bot">บอตเดิน: ปิด</button> <button id="relay">ลองเซิร์ฟเวอร์ 3 ที่</button> <button id="snap">สรุป</button></div><div id="f"></div><pre id="log"></pre>
+<div><button id="bot">บอตเดิน: ปิด</button> <button id="relay">ลองเซิร์ฟเวอร์ 3 ที่</button> <button id="raw">ลองสายตรง</button> <button id="snap">สรุป</button></div><div id="f"></div><pre id="log"></pre>
 <script>
 var n=+(/n=(\d)/.exec(location.search)||[0,2])[1],F=[],on=false,E=document.getElementById('log'),T=Date.now();
 function log(s){E.textContent=((Date.now()-T)/1000).toFixed(1)+' '+s+'\n'+E.textContent}
@@ -17,4 +17,5 @@ setInterval(tick,33);
 document.getElementById('bot').onclick=function(){on=!on;this.textContent='บอตเดิน: '+(on?'เปิด':'ปิด')};
 document.getElementById('snap').onclick=function(){F.forEach(function(q,i){var G=q.contentWindow.GAME,r=G.room,s=G.s;log('สรุป จอ '+i+' '+G.scene+' เวลา '+(s?s.t.toFixed(0):'-')+' แต้ม '+(s?s.pts:'-')+(r?' รหัส '+r.code+' เห็น '+r.rivals().map(function(p){return p.n+' '+Math.round(p.p*100)+'% '+p.g+' แต้ม อายุข้อความ '+(Date.now()-p.at)+'ms'}).join(', ')+' ตัวเอง '+Math.round((r.peers[r.me].p||0)*100)+'%':''))})};
 document.getElementById('relay').onclick=function(){var N=F[0].contentWindow.NET;N.relays.forEach(function(k){var c=k+String(Math.random()).slice(2,7),a=Date.now(),L,z={},R=[];L=N.open(c,{up:function(){log('เซิร์ฟเวอร์ '+k+' ต่อได้ใน '+(Date.now()-a)+'ms');for(var i=0;i<5;i++)setTimeout(function(i){z[i]=Date.now();L.send({i:i})},i*400,i);setTimeout(function(){log('เซิร์ฟเวอร์ '+k+' ไปกลับ '+R.join(', ')+' ms');L.close()},4500)},down:function(){log('เซิร์ฟเวอร์ '+k+' หลุด')},fail:function(){log('เซิร์ฟเวอร์ '+k+' ต่อไม่ได้ หลัง '+(Date.now()-a)+'ms')},msg:function(m){if(z[m.i])R.push(Date.now()-z[m.i])}})})};
+document.getElementById('raw').onclick=function(){['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://nos.lol','wss://relay.damus.io'].forEach(function(u){var a=Date.now(),w=new WebSocket(u,/mqtt/.test(u)?'mqtt':[]);w.onopen=function(){log('เปิด '+u+' '+(Date.now()-a)+'ms');setTimeout(function(){w.close()},500)};w.onerror=function(){log('พลาด '+u+' '+(Date.now()-a)+'ms')};w.onclose=function(e){log('ปิด '+u+' '+e.code+' '+(Date.now()-a)+'ms')}})};
 </script></html>
