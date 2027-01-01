@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="th"><meta charset="utf-8"><meta name="robots" content="noindex"><title>ทดสอบชั่วคราว</title>
+<style>body{margin:0;font:13px sans-serif;background:#222;color:#fff}iframe{border:0;width:390px;height:700px;margin:4px;background:#8f1c4e}#f{white-space:nowrap}pre{margin:6px;white-space:pre-wrap;user-select:text}</style>
+<div><button id="bot">บอตเดิน: ปิด</button> <button id="relay">ลองเซิร์ฟเวอร์ 3 ที่</button> <button id="snap">สรุป</button></div><div id="f"></div><pre id="log"></pre>
+<script>
+var n=+(/n=(\d)/.exec(location.search)||[0,2])[1],F=[],on=false,E=document.getElementById('log'),T=Date.now();
+function log(s){E.textContent=((Date.now()-T)/1000).toFixed(1)+' '+s+'\n'+E.textContent}
+for(var i=0;i<n;i++){var q=document.createElement('iframe');q.src='./?p='+i;document.getElementById('f').appendChild(q);F.push(q)}
+function ev(w,k,x,y){w.document.getElementById('game').dispatchEvent(new w.PointerEvent(k,{clientX:x,clientY:y,pointerId:77,bubbles:true,cancelable:true}))}
+var st=[];
+function tick(){F.forEach(function(q,i){var w=q.contentWindow,G=w.GAME;if(!G)return;var o=st[i]=st[i]||{};w.onerror=w.onerror||function(m){log('ผิดพลาด '+i+' '+m)};
+ var r=G.room,k=G.scene+'/'+(r?r.state+' คน '+r.list().map(function(p){return p.n+(p.weak?'?':'')}).join(','):'');if(k!==o.k){o.k=k;log('จอ '+i+' '+k)}
+ if(r&&r.over&&!o.over){o.over=1;log('ผล จอ '+i+' '+r.rank.map(function(p){return p.name+(p.win?'*':'')+' '+(p.time||'-')+' '+p.g+(p.fun?'!':'')+' '+p.p}).join(' | '))}if(r&&!r.over)o.over=0;
+ var s=G.s,b=s&&s.buffalo&&s.buffalo.filter(function(z){return z.from}).length;if(b&&b!==o.b)log('จอ '+i+' โดนควายจากเพื่อน');o.b=b;
+ if(G.scene!=='play'||!on||!s||!s.goal){if(o.d){ev(w,'pointerup',195,540);o.d=0}return}
+ var A=w.ART,g=s.goal,dx=A.px(g.x,g.y)-A.px(s.p.x,s.p.y),dy=A.py(g.y)-A.py(s.p.y),d=Math.hypot(dx,dy);if(!o.d){ev(w,'pointerdown',195,540);o.d=1}if(d<9)ev(w,'pointermove',195,540);else ev(w,'pointermove',195+dx/d*40,540+dy/d*40)})}
+setInterval(tick,33);
+document.getElementById('bot').onclick=function(){on=!on;this.textContent='บอตเดิน: '+(on?'เปิด':'ปิด')};
+document.getElementById('snap').onclick=function(){F.forEach(function(q,i){var G=q.contentWindow.GAME,r=G.room,s=G.s;log('สรุป จอ '+i+' '+G.scene+' เวลา '+(s?s.t.toFixed(0):'-')+' แต้ม '+(s?s.pts:'-')+(r?' รหัส '+r.code+' เห็น '+r.rivals().map(function(p){return p.n+' '+Math.round(p.p*100)+'% '+p.g+' แต้ม อายุข้อความ '+(Date.now()-p.at)+'ms'}).join(', ')+' ตัวเอง '+Math.round((r.peers[r.me].p||0)*100)+'%':''))})};
+document.getElementById('relay').onclick=function(){var N=F[0].contentWindow.NET;N.relays.forEach(function(k){var c=k+String(Math.random()).slice(2,7),a=Date.now(),L,z={},R=[];L=N.open(c,{up:function(){log('เซิร์ฟเวอร์ '+k+' ต่อได้ใน '+(Date.now()-a)+'ms');for(var i=0;i<5;i++)setTimeout(function(i){z[i]=Date.now();L.send({i:i})},i*400,i);setTimeout(function(){log('เซิร์ฟเวอร์ '+k+' ไปกลับ '+R.join(', ')+' ms');L.close()},4500)},down:function(){log('เซิร์ฟเวอร์ '+k+' หลุด')},fail:function(){log('เซิร์ฟเวอร์ '+k+' ต่อไม่ได้ หลัง '+(Date.now()-a)+'ms')},msg:function(m){if(z[m.i])R.push(Date.now()-z[m.i])}})})};
+</script></html>
