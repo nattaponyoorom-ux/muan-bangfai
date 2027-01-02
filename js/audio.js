@@ -49,6 +49,8 @@ var SOUND = (function () {
       if (k === 'cheer') { hiss(t, 1.3, 0.22, 900, 0.9, 1500); hiss(t + 0.1, 1.1, 0.14, 2100, 1.4, 2600); }
       if (k === 'rocket') { hiss(t, 4.5, 0.55, 260, 0.6, 2600); tone(70, t, 1.2, 0.5, 'sawtooth', 40); }
       if (k === 'tap') tone(620, t, 0.06, 0.12, 'triangle', 820); if (k === 'count') tone(523, t, 0.14, 0.2, 'triangle'); if (k === 'go') tone(1046, t, 0.4, 0.22, 'triangle');
+      if (k === 'drumL') { tone(128, t, 0.3, 0.6, 'sine', 52); hiss(t, 0.05, 0.2, 400, 1); } if (k === 'drumR') { tone(250, t, 0.14, 0.4, 'sine', 150); hiss(t, 0.09, 0.3, 1900, 1.4); }
+      if (k === 'khaen') { var nn = TUNE[a % TUNE.length]; if (nn >= 0) { tone(SCALE[nn], t, 0.26, 0.075, 'khaen'); tone(SCALE[nn] * 1.5, t, 0.2, 0.022, 'khaen'); } if (a % 2 === 0) hiss(t, 0.05, 0.05, 7600, 6); }
       if (k === 'bell') [0, 0.12, 0.24, 0.36].forEach(function (q) { tone(1870, t + q, 0.2, 0.12, 'triangle'); });
       if (k === 'score') { tone(SCALE[7], t, 0.1, 0.09, 'triangle'); tone(SCALE[9], t + 0.07, 0.18, 0.09, 'triangle'); } if (k === 'badge') [3, 5, 7, 9].forEach(function (n, j) { tone(SCALE[n], t + j * 0.09, 0.4, 0.13, 'khaen'); });
       if (k === 'lose') [5, 4, 2, 0].forEach(function (n, j) { tone(SCALE[n], t + j * 0.16, 0.3, 0.14, 'khaen'); });

@@ -1,8 +1,8 @@
 // กติกาของห้องแข่ง: ใครอยู่ในห้อง เริ่มเมื่อไร ใครชนะ ไม่รู้ว่าข้อความเดินทางมาอย่างไร
 var ROOM = (function (O) {
-  var VER = 2; // รุ่นกติกาของเครื่องนี้ ถ้าในห้องมีคนใช้รุ่นเก่า ทั้งห้องจะเล่นกติกาเก่าด้วยกัน
+  var VER = 3; // รุ่นกติกาของเครื่องนี้ ถ้าในห้องมีคนใช้รุ่นเก่า ทั้งห้องจะเล่นกติกาเก่าด้วยกัน
   function make(o) { // o: {code, host, nick, look, open, on:{start,buffalo,over,fail,change}}
-    var me = Math.random().toString(36).slice(2, 10), r = { code: o.code, me: me, peers: {}, state: 'connecting', host: false, race: null, t0: 0, over: false, rank: [], count: 0, alone: false, rules: 1, callAt: 0 }, seen = {}, join = o.host ? 0 : Date.now(), beat = 0, opened = Date.now(), prot = 0, fin = 0, endAt = 0, froze = false, asked = 0, called = false, downAt = 0, lastTick = 0, seq = 0, bye = {}, link;
+    var me = Math.random().toString(36).slice(2, 10), r = { code: o.code, me: me, peers: {}, state: 'connecting', host: false, race: null, t0: 0, over: false, rank: [], count: 0, alone: false, rules: 1, callAt: 0 }, seen = {}, join = o.host ? 0 : Date.now(), beat = 0, opened = Date.now(), prot = 0, fin = 0, endAt = 0, froze = false, asked = 0, called = false, cprot = 0, downAt = 0, lastTick = 0, seq = 0, bye = {}, link;
     r.peers[me] = { id: me, n: o.nick, c: o.look, w: o.wear || '', j: join, at: Date.now(), p: 0, g: 0, me: true, ph: 'lobby', v: VER };
     function now() { return Date.now(); }
     function say(m, times) { m.id = me; m.k = m.k || Math.random().toString(36).slice(2, 9); link.send(m); for (var i = 1; i < (times || 1); i++) setTimeout(function () { link.send(m); }, i * 350); }
@@ -28,7 +28,8 @@ var ROOM = (function (O) {
       }
       if (!q) return; q.at = now();
       if (m.t === 'start' && Array.isArray(m.i)) begin({ r: String(m.r).slice(0, 12), seed: num(m.e, 0, 2e9), ids: m.i.slice(0, 4).map(String), G: num(m.G, 1, 99) }, now() + 3000);
-      if (m.t === 'buf' && m.to === me && r.state === 'race' && !r.over && !fin && !r.peers[me].l && now() >= prot) { prot = now() + O.protect * 1000; o.on.buffalo(q.n || 'เพื่อน'); hb(); }
+      if (m.t === 'buf' && m.to === me && m.w === 'cloud') { if (r.state === 'race' && !r.over && r.peers[me].l && r.peers[me].H == null && now() >= cprot) { cprot = now() + 5000; o.on.buffalo(q.n || 'เพื่อน', 'cloud'); } return; }
+      if (m.t === 'buf' && m.to === me && r.state === 'race' && !r.over && !fin && !r.peers[me].l && now() >= prot) { prot = now() + O.protect * 1000; o.on.buffalo(q.n || 'เพื่อน', r.rules > 2 && typeof m.w === 'string' ? m.w : 'buffalo'); hb(); }
       if (m.t === 'fin' && r.race && m.r === r.race.r) { points(q, m); finish(q, num(m.f, 1, 9999)); }
       if (m.t === 'lift' && r.race && m.r === r.race.r) sky(q, { l: m.f }); if (m.t === 'land' && r.race && m.r === r.race.r) sky(q, { l: m.f, H: m.h, g: m.g });
       if (m.t === 'bye') { bye[m.id] = 1; q.out = q.left = true; if (r.state !== 'race') delete r.peers[m.id]; boss(); }
@@ -66,7 +67,7 @@ var ROOM = (function (O) {
         } else { if (el >= O.limit && !endAt) close(); if (endAt && n >= endAt) settle(); }
       }
     };
-    r.start = function () { if (!r.host || others(true).length + 1 < O.min) return; var rc = { r: Math.random().toString(36).slice(2, 9), seed: o.seed ? o.seed() : Math.floor(Math.random() * 1e9), ids: r.list().map(function (q) { return q.id; }), G: r.level() }, m = { t: 'start', r: rc.r, e: rc.seed, i: rc.ids }; if (rc.G > 1) m.G = rc.G; say(m, 4); begin(rc, now() + 3000); };
+    r.start = function () { if (!r.host || others(true).length + 1 < O.min) return; var rc = { r: Math.random().toString(36).slice(2, 9), seed: o.seed ? o.seed(r.level()) : Math.floor(Math.random() * 1e9), ids: r.list().map(function (q) { return q.id; }), G: r.level() }, m = { t: 'start', r: rc.r, e: rc.seed, i: rc.ids }; if (rc.G > 1) m.G = rc.G; say(m, 4); begin(rc, now() + 3000); };
     r.level = function () { return r.list().reduce(function (a, q) { return Math.min(a, q.v || 1); }, VER); };
     r.old = function () { return r.list().filter(function (q) { return (q.v || 1) < VER; }); };
     r.first = function () { return !r.rivals().some(function (q) { return q.l; }); };
@@ -79,7 +80,8 @@ var ROOM = (function (O) {
     r.launch = function (t) { if (!r.race || r.over || fin) return; fin = Math.round(t * 1000) / 1000; finish(r.peers[me], fin); say({ t: 'fin', r: r.race.r, f: fin, g: r.peers[me].g, z: 1 }, 4); hb(); };
     r.rivals = function () { return r.race ? others().filter(function (q) { return r.race.ids.indexOf(q.id) >= 0; }) : []; };
     r.canHit = function (q, last) { return !q.out && !q.f && !q.l && !q.weak && !(q.s > 0) && !(last === q.id && r.rivals().filter(function (x) { return !x.out; }).length > 1); };
-    r.send = function (id) { say({ t: 'buf', to: id }, 3); if (r.peers[id]) r.peers[id].s = O.protect; };
+    r.send = function (id, w) { var m = { t: 'buf', to: id }; if (w && w !== 'buffalo') m.w = w; say(m, 3); if (w !== 'cloud' && r.peers[id]) r.peers[id].s = O.protect; if (w === 'cloud' && r.peers[id]) r.peers[id].cl = now() + 5500; };
+    r.canCloud = function (q) { return r.rules > 2 && !!q.l && q.H == null && !q.out && !q.weak && !(q.cl > now()); };
     r.list = function () { return Object.keys(r.peers).map(function (k) { return r.peers[k]; }).filter(function (q) { return !q.out; }).sort(function (a, b) { return a.j - b.j; }).slice(0, O.max); };
     r.lobby = function () { r.state = 'lobby'; r.race = null; r.t0 = 0; r.over = false; fin = 0; endAt = 0; froze = false; for (var k in r.peers) { r.peers[k].f = 0; r.peers[k].p = 0; r.peers[k].g = 0; r.peers[k].gz = false; wipe(r.peers[k]); if (r.peers[k].left) delete r.peers[k]; } r.callAt = 0; called = false; r.rules = 1; r.peers[me].ph = 'lobby'; };
     r.leave = function () { say({ t: 'bye' }, 2); link.close(); };

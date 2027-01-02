@@ -150,6 +150,8 @@ var ART = (function () {
     if (p.band) { c.fillStyle = p.band; c.fillRect(-12.6, -55, 25.2, 3.6); }
     if (p.flower) { ell(c, back ? -9 : 9, -58, 3.6, 3.6, p.flower); ell(c, back ? -9 : 9, -58, 1.4, 1.4, '#f2a02a'); }
     if (p.crown) [-1, -0.62, -0.25, 0.12, 0.5, 0.88].forEach(function (q, i) { var X = q * 12.4, Y = -54 - Math.cos(q * 1.35) * 7; ell(c, X, Y + 1.5, 3.4, 2, '#4f9a3c', q); for (var j = 0; j < 4; j++) ell(c, X + Math.cos(j * 1.57 + i) * 2.1, Y + Math.sin(j * 1.57 + i) * 2, 2, 2, j % 2 ? '#ffd23a' : '#f2b21c'); });
+    if (p.crest) { poly(c, [-13, -55, 13, -55, 11, -61, -11, -61], '#ffc43a'); for (var ci = -2; ci < 3; ci++) { var ch = 15 - Math.abs(ci) * 3.4; poly(c, [ci * 5.2 - 3.4, -60, ci * 5.2 + 3.4, -60, ci * 5.6 + (ci < 0 ? -2 : 2), -60 - ch], ci % 2 ? '#ffc43a' : '#19958c'); } ell(c, 0, -58, 2.2, 2.2, '#e8432f'); }
+    if (p.pin) { var bx0 = back ? -8 : 8; line(c, [bx0, -56, bx0 + (back ? -8 : 8), -70], '#c98a1e', 2); star(c, bx0 + (back ? -9 : 9), -72, 7.5, '#ffc43a'); ell(c, bx0 + (back ? -9 : 9), -72, 2.4, 2.4, '#f0287a'); line(c, [-12, -55, 12, -55], '#ffe08a', 2.4); }
     if (p.mask) { poly(c, [-9, -66, 9, -66, 4, -84, -4, -84], '#e9bd62'); line(c, [-7.6, -70, 7.6, -70], '#a8793a', 1.4); line(c, [-6, -75, 6, -75], '#a8793a', 1.4); ell(c, 0, -63, 11.5, 7.5, '#e8432f'); if (!back) { ell(c, -5, -64, 2.8, 2.4, '#fff'); ell(c, 5, -64, 2.8, 2.4, '#fff'); ell(c, -5, -64, 1.2, 1.2, '#2a1519'); ell(c, 5, -64, 1.2, 1.2, '#2a1519'); c.strokeStyle = '#ffc43a'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -62); c.quadraticCurveTo(7, -56, 12, -62); c.stroke(); } poly(c, [-10, -66, -17, -75, -6, -70], '#19958c'); poly(c, [10, -66, 17, -75, 6, -70], '#19958c'); }
     if (!back) {
       if (o.soot) { ell(c, 0, -46, 11, 9, '#4a3a38'); }
@@ -166,10 +168,10 @@ var ART = (function () {
   function khaen(c, x, y) { c.save(); c.translate(x, y); c.rotate(0.28); for (var i = 0; i < 5; i++) rr(c, -5 + i * 2.2, -30 - i * 1.6, 2, 38 + i * 1.6, 1, i % 2 ? '#d9a84a' : '#c08a34'); rr(c, -6.5, -4, 13, 5, 2.4, '#7a4a22'); c.restore(); }
   function man(name, o) { // name เป็นคีย์ใน P
     var k = 'p' + name + (o.back ? 'b' : 'f') + (o.fr || 0) + (o.arm || '') + (o.mud ? 'm' : '') + (o.soot ? 's' : '') + (o.sad ? 'x' : '');
-    var m = P[name].mask ? 14 : 0; return spr(k, 56, 78 + m, 28, 74 + m, function (c) { person(c, P[name], o); });
+    var m = P[name].mask ? 14 : P[name].crest || P[name].pin ? 10 : 0; return spr(k, 56, 78 + m, 28, 74 + m, function (c) { person(c, P[name], o); });
   }
 
-  var WEAR = { red: { neck: '#d8392b' }, indigo: { neck: '#2f5fb3' }, rainbow: { neck: 'rainbow' }, khoon: { crown: 1, flower: null, straw: null, band: null }, gold: { top: '#c98a1e', khit: 1, sabai: null, apron: null }, mask: { mask: 1, straw: null, crown: null } };
+  var WEAR = { red: { neck: '#d8392b' }, indigo: { neck: '#2f5fb3' }, rainbow: { neck: 'rainbow' }, khoon: { crown: 1, flower: null, straw: null, band: null }, gold: { top: '#c98a1e', khit: 1, sabai: null, apron: null }, mask: { mask: 1, straw: null, crown: null }, naga: { crest: 1, straw: null, band: null, flower: null }, pin: { pin: 1, straw: null, flower: null } };
   function dress(k, w) { if (!WEAR[w] || !P[k]) return k; var n = k + '+' + w; if (!P[n]) { P[n] = Object.assign({}, P[k], WEAR[w]); if (w === 'mask' && P[k].hair === 'bun') P[n].hair = 'bob'; } return n; }
   function bridal(k, side) { // ชุดแต่งงานของใครก็ได้: เสื้อขาว ผ้าเบี่ยงสี และดอกไม้ทัดหู
     var q = P[k], n = k + '+w' + side; if (!P[n]) P[n] = { sk: q.sk, hair: q.hair === 'cap' ? 'short' : q.hair, hc: q.hc, top: '#fffaf0', sabai: side ? '#d81b6a' : '#e9b23c', bot: q.bot === 'pants' ? 'sarong' : q.bot, bc: q.bot === 'pants' ? (side ? '#7c2f55' : '#1f3f86') : q.bot === 'gown' ? '#f7d9e4' : (side ? '#7c2f55' : '#1f3f86'), hem: '#f0b73c', flower: '#fff2c9' }; return n;

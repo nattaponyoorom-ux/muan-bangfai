@@ -15,15 +15,18 @@ var ROUND = (function (C) {
     { rice: [5.5, 1.9], somtam: [4.6, 7.6], fish: [-4.7, 0.6], pond: [-5.5, 2.9], chicken: [-7.0, 6.4], bamboo: [-4.6, 9.9], mud: [[-1.2, 3.4], [7.4, 6.0], [-7.4, 9.0]], pad: [0.4, 6.3], stage: [5.2, 11.5], home: [0.4, 11],
       t: { basket: [-1.8, -1.2], shoes: [1.0, -0.4], stage: [3.3, 10.4], truck: [0.2, 10.3], crew: [-2.0, 6.7], rice: [2.6, 0.9], somtam: [7.3, 7.9], fish: [-2.2, 0.9], chicken: [-4.7, 6.4] } }
   ];
+  // ริมโขงตอนกลางคืน: ไม่มีหนองน้ำ หาปลาที่โป๊ะ แม่น้ำอยู่ด้านล่างทั้งแถบ
+  var RIVER = { rice: [5.6, 1.7], somtam: [-5.7, 0.3], fish: [-1.9, 6.5], pond: [99, 99], chicken: [-7.0, 5.0], bamboo: [6.2, 6.0], mud: [[-4.4, 3.5]], pad: [0.5, 2.6], stage: [-5.2, 7.4], home: [3.1, 7.2], dock: [1.9, 7.3],
+    t: { basket: [-1.9, -1.2], shoes: [1.9, -0.6], stage: [-3.9, 5.6], truck: [3.6, 6.6], crew: [-1.9, 3.5], rice: [2.7, 1.7], somtam: [-3.0, 1.0], fish: [-0.1, 6.0], chicken: [-7.3, 3.0] } };
   function world(n, flip, slots) {
-    var L = LAY[n], f = flip ? -1 : 1, P = function (p) { return { x: p[0] * f, y: p[1] }; }, m = { key: n + (flip ? 'b' : 'a'), n: n, flip: !!flip, stalls: {}, sources: {}, t: {} }, k;
+    var L = n === 4 ? RIVER : LAY[n], f = flip ? -1 : 1, P = function (p) { return { x: p[0] * f, y: p[1] }; }, m = { key: n + (flip ? 'b' : 'a'), n: n, flip: !!flip, stalls: {}, sources: {}, t: {} }, k;
     KINDS.forEach(function (q, i) { m.stalls[q] = { x: -5.4 + 3.6 * slots.indexOf(q), y: -6 }; });
     for (k in R) { m.sources[k] = P(L[k]); m.sources[k].r = R[k]; }
     for (k in L.t) m.t[k] = P(L.t[k]);
     m.pond = P(L.pond); m.pond.rx = C.pond.rx; m.pond.ry = C.pond.ry; m.muds = L.mud.map(function (q) { q = P(q); q.r = C.mud.r; return q; });
     m.pad = P(L.pad); m.pad.r = C.pad.r; m.stage = P(L.stage); m.home = P(L.home); m.table = { x: m.sources.chicken.x + 0.8 * f, y: m.sources.chicken.y - 0.3 };
     var a = m.sources.somtam, b = m.sources.bamboo, q = m.sources.fish; m.trees = [[-1.1, 1.6], [0.2, 2.3], [1.5, 1.5], [0.2, 0.7]].map(function (d) { return [a.x + d[0] * f, a.y + d[1]]; }); m.grove = [[-1.3, 0.2], [0.1, 1.3], [1.3, 0.5]].map(function (d) { return [b.x + d[0] * f, b.y + d[1]]; });
-    m.creel = { x: q.x - 0.2 * f, y: q.y + 0.45 }; m.field = { x: m.sources.rice.x, y: m.sources.rice.y }; return m;
+    m.creel = { x: q.x - 0.2 * f, y: q.y + 0.45 }; m.field = { x: m.sources.rice.x, y: m.sources.rice.y }; if (L.dock) { m.dock = P(L.dock); m.river = 7.9; m.y1 = 7.7; } return m;
   }
 
   // ของสี่อย่างสลับชั้นกันได้ ราคา เวลาเก็บ และเวลาปรุงไปกับชั้น รอบไหนร้านไหนเปิดก่อนจึงยากง่ายเท่ากัน
@@ -61,10 +64,10 @@ var ROUND = (function (C) {
     var m = world(0, false, KINDS), E = {}, k; m.muds = m.muds.slice(0, 1); for (k in C.events) if (C.events[k].after) E[k] = Object.assign({}, C.events[k]);
     return { rules: 1, map: m, order: KINDS, slots: KINDS, goods: goods(KINDS), tiles: C.tiles, events: E, theme: '', early: 'hand', offers: [], pal: 0, plan: ['s_somtam', 'basket1', 'h_rice', 's_fish', 'basket2', 'h_somtam', 'shoes1', 's_chicken', 'stage', 'h_chicken', 'h_fish', 'basket3', 'truck', 'pad', 'master', 'deco'] };
   }
-  var THEMES = Object.keys(C.themes), BAD = ['chicken', 'stray', 'hoarder', 'muddle'];
+  var THEMES = Object.keys(C.themes).filter(function (k) { return !C.themes[k].only; }), BAD = ['chicken', 'stray', 'hoarder', 'muddle'];
   function make(seed, rules) {
     if (rules === 1) return classic();
-    var r = rng((seed ^ 0x3c6ef372) | 0), o = { rules: 2, i: 0 }, i; for (i = 0; i < 3; i++) r();
+    var r = rng((seed ^ 0x3c6ef372) | 0), o = { rules: rules || 3, i: 0 }, i; for (i = 0; i < 3; i++) r();
     o.order = mix(r, KINDS); o.slots = mix(r, KINDS); o.theme = THEMES[Math.floor(r() * THEMES.length)]; o.early = ['hand', 'stage', 'truck', 'shoes1'][Math.floor(r() * 4)]; o.pal = Math.floor(r() * 3);
     var n = Math.floor(r() * LAY.length), fl = r() < 0.5; o.map = world(n, fl, o.slots); if (o.theme !== 'mud') o.map.muds = o.map.muds.slice(0, 1);
     o.goods = goods(o.order); o.tiles = tiles(o, o.map);
@@ -75,7 +78,19 @@ var ROUND = (function (C) {
     var T = C.themes[o.theme]; if (T.events) for (i in T.events) if (o.events[i]) Object.assign(o.events[i], T.events[i]);
     // พรพญาแถน: สามครั้ง ครั้งละสามอย่าง ไม่ซ้ำกันในรอบเดียว
     var all = mix(r, Object.keys(C.powers)), a = all.filter(function (k) { return !C.powers[k].late; }).slice(0, 3), rest = all.filter(function (k) { return a.indexOf(k) < 0; }); o.offers = [a, rest.slice(0, 3), rest.slice(3, 6)];
-    o.plan = plan(o); return o;
+    if (o.rules > 2) fresh(o, rng((seed ^ 0x5f356495) | 0), fl); o.plan = plan(o); return o;
+  }
+  // กติการุ่น 3: มินิเกมสองอย่าง และบางรอบเป็นงานกลางคืนริมโขง
+  function fresh(o, r, fl) {
+    var i, k, t3 = 's_' + o.order[2], t4 = 's_' + o.order[3]; for (i = 0; i < 3; i++) r();
+    o.place = r() < 0.4 ? 'river' : 'field';
+    if (o.place === 'river') {
+      o.map = world(4, fl, o.slots); o.theme = 'naga'; o.tiles = tiles(o, o.map); o.pal = 3;
+      o.events.naga = Object.assign({}, C.events.naga, { after: 's_' + o.order[1], first: 14 + Math.round(r() * 10) }); o.events.boat = Object.assign({}, C.events.boat, { after: t3, first: 20 + Math.round(r() * 20) });
+      o.events.buffalo = Object.assign({}, C.events.buffalo, { after: t3, first: Math.round(30 + r() * 25) }); delete o.events.stray;
+    }
+    o.events.drum = Object.assign({}, C.events.drum, { after: 'stage', first: 8 + Math.round(r() * 10) });
+    o.events.race = Object.assign({}, C.events.race, { after: r() < 0.5 ? t3 : t4, first: 24 + Math.round(r() * 30) });
   }
   function plan(o) { // ลำดับที่ลูกศรแนะนำ: ของถูกก่อนในแต่ละช่วง ร้านใหม่คั่นกลาง
     var W = [[], [], [], []], at = {}, out = []; o.tiles.forEach(function (t) { var n = t.need && t.need !== 'bamboo' ? t.need : t.after; if (!t.main) { W[o.order.indexOf((n || '').slice(2))].push(t); } });

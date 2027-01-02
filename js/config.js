@@ -72,7 +72,17 @@ var CFG = {
     muddle:  { after: 's_fish', first: 140, every: [110, 150], last: 8, reach: 1.1, pay: 20 },
     parade:  { after: 'stage', first: 12, every: [110, 140], want: 15, pay: 1.5, stay: 40 },
     pride:   { after: 's_chicken', first: 40, every: [110, 140], n: 8, speed: 1.7, near: 1.7, join: 3 },
-    ask:     { first: 18, every: [42, 66], stay: 40, reach: 1.35, pay: 2.4, powder: 6 }   // งานฝาก: คนในงานขอของถึงที่
+    ask:     { first: 18, every: [42, 66], stay: 40, reach: 1.35, pay: 2.4, powder: 6 },   // งานฝาก: คนในงานขอของถึงที่
+    drum:    { first: 10, every: [95, 125], stay: 32, reach: 1.1 },                        // ชวนขึ้นเวทีตีกลอง
+    race:    { first: 40, every: [110, 145], stay: 32, reach: 1.1 },                       // ชวนขี่ควายแข่ง
+    naga:    { first: 18, every: [30, 44], n: [3, 5], gap: 1.5, warn: 1.3, low: 2.6, reach: 1.35, powder: 2, pay: [10, 18, 30, 45] },   // ริมโขง: ลูกไฟพญานาค
+    boat:    { first: 30, every: [75, 100], stay: 46, reach: 1.5, pay: 3.4, powder: 8 }     // ริมโขง: เรือไฟแวะซื้อของที่โป๊ะ
+  },
+
+  // มินิเกม: เดินไปหาคนชวนเองถึงจะเริ่ม ไม่เล่นก็ได้
+  mini: {
+    drum: { beat: 0.46, notes: 24, good: 0.17, best: 0.085, pay: 16, powder: [3, 7, 11], tip: 15 },
+    race: { len: 300, speed: 17, lanes: 3, pay: 16, powder: [11, 7, 4, 2] }
   },
 
   // บรรยากาศของแต่ละรอบ สุ่มหนึ่งอย่าง เล่นต่างกันตั้งแต่นาทีแรก
@@ -82,6 +92,7 @@ var CFG = {
     herd:  { name: 'ควายหลุดคอก',     say: 'ควายมาบ่อย ล่อลงโคลนได้เงินเพิ่ม', events: { buffalo: { first: 6, every: [34, 50], mudPay: 90 } }, soon: 1 },
     mud:   { name: 'ฝนเพิ่งหยุดตก',    say: 'โคลน 3 บ่อ แต่เก็บของไวขึ้น', gather: 0.72 },
     rush:  { name: 'ซ้อมจุดบั้งไฟ', say: 'บั้งไฟหลงบ่อย ทิ้งถุงหมื่อไว้ให้เก็บ', events: { stray: { first: 12, every: [30, 46] } }, pouch: 5 },
+    naga:  { name: 'งานออกพรรษาริมโขง', say: 'วิ่งเก็บลูกไฟพญานาคริมน้ำ เรือไฟแวะเหมาของ', only: 1 },
     fair:  { name: 'ของถูกทั้งงาน',       say: 'ตะกร้า ลูกมือ และของเสริมลด 30%' }
   },
 
@@ -102,13 +113,22 @@ var CFG = {
   },
   power: { mag: 1.7, cashReach: 3.3, twinCap: 0.75, run: 0.75, runIn: 4, cook: 3, rainEvery: 13, rainN: 7, goldEvery: [30, 44], goldPay: [70, 120, 220], combo: 200, comboMax: 0.6, bird: 4, big: 90, bigSlow: 0.45, hot: 9, hotV: 3, fuse: 30, fuseN: 2, fuseMax: 24 },
 
+  // ของแกล้งเพื่อนในห้องออนไลน์ กระดิ่งดังแต่ละครั้งได้ไม่ซ้ำกัน
+  pranks: {
+    buffalo: { name: 'ควาย', short: 'ควาย', say: 'ส่งควายมา!', tip: 'วิ่งหนี หรือล่อลงบ่อโคลน' },
+    hens:    { name: 'ไก่ยกเล้า', short: 'ไก่', say: 'ส่งไก่มายกเล้า!', tip: 'วิ่งไล่ก่อนของหมดร้าน', n: 3, steal: 1.1, max: 4, reward: 12, speed: 2.7, reach: 1.15 },
+    sticky:  { name: 'ข้าวเหนียวติดตีน', short: 'ข้าวเหนียว', say: 'โปรยข้าวเหนียวใส่!', tip: 'เดินหนืดอยู่ 7 วินาที', last: 7, slow: 0.58 },
+    smoke:   { name: 'ควันบั้งไฟ', short: 'ควัน', say: 'ส่งควันบั้งไฟมา!', tip: 'มองไม่ค่อยเห็นอยู่ 7 วินาที', last: 7 },
+    cloud:   { name: 'เมฆฝน', short: 'เมฆ', each: 3, say: 'ส่งเมฆฝนมา!', tip: 'หลบเร็ว', sky: 1 }
+  },
+
   // ขนาดบั้งไฟ: เลือกตอนเปิดลาน ใหญ่ขึ้นได้สูงกว่า แต่ใช้ไม้ไผ่กับเงินมากกว่า และเลี้ยวช้ากว่า
   rockets: [
     { id: 0, name: 'บั้งไฟหมื่น', bamboo: 14, cost: 0.55, fuel: 80,  turn: 1.3,  say: 'ทำเสร็จไว เลี้ยวคล่อง' },
     { id: 1, name: 'บั้งไฟแสน',  bamboo: 24, cost: 1,    fuel: 105, turn: 1,    say: 'พอดีทุกอย่าง' },
     { id: 2, name: 'บั้งไฟล้าน',  bamboo: 36, cost: 1.5,  fuel: 132, turn: 0.76, say: 'ขึ้นสูงสุด แต่ทำนานและเลี้ยวช้า' }
   ],
-  fuel: { perPoint: 1 / 40, pointMax: 32, soon: 10, soonT: 6 * 60, first: 10, part: 0.5, light: [0, 8, 16] },  // light = จังหวะจุด: ธรรมดา ดี พอดีเป๊ะ
+  fuel: { perPoint: 1 / 40, pointMax: 32, bagMax: 45, soon: 10, soonT: 6 * 60, first: 10, part: 0.5, light: [0, 8, 16] },  // light = จังหวะจุด: ธรรมดา ดี พอดีเป๊ะ
   goLaunch: 0.7,                         // ยืนในวงเท่านี้แล้วเข้าหน้าจุดบั้งไฟ
 
   // บนฟ้า: 1 ช่วง = 36 เมตร กว้าง 2 ช่วง
@@ -131,13 +151,17 @@ var CFG = {
     fin:   { p: 100, max: 1, name: 'จุดบั้งไฟสำเร็จ' },
     ask:   { p: 40, max: 4,  name: 'ช่วยงานฝาก' },
     high:  { p: 0, max: 1,   name: 'บั้งไฟขึ้นสูง' },
+    drum:  { p: 20, max: 3,  name: 'ตีกลองหมอลำ' },
+    race:  { p: 20, max: 3,  name: 'ขี่ควายแข่ง' },
+    naga:  { p: 8, max: 15,  name: 'เก็บลูกไฟพญานาค' },
+    boat:  { p: 40, max: 3,  name: 'ส่งของให้เรือไฟ' },
     early: [10, 25], every: 50, gap: 5, load: 20, // ขายติดกันครบ 10 กับ 25 ก็ได้แต้ม แล้วทุก 50, ขายติดกันกี่ชุด ขาดช่วงได้กี่วินาที หาบกี่ชิ้น
     left: 2, until: 10 * 60              // เวลาที่เหลือจาก 10 นาที วินาทีละ 2 แต้ม (เล่นคนเดียว)
   },
 
   online: {
     min: 2, max: 4, limit: 12 * 60,      // แข่งไม่เกิน 12 นาที
-    bell: 90, bellLast: 60, bellStart: 120, protect: 45, gone: 60, goneEnd: 30, settle: 3, maxPoints: 1300,
+    bell: 90, bellLast: 60, bellStart: 120, often: { bell: 50, last: 35, start: 60 }, protect: 45, gone: 60, goneEnd: 30, settle: 3, maxPoints: 1300,
     call: 45, lateCall: 30, skyMax: 95, maxHigh: 20000   // คนแรกจุดแล้ว ที่เหลือมีเวลาอีก 45 วินาที
   },
   stars: [8 * 60, 11 * 60],              // 3 ดาวภายใน, 2 ดาวภายใน
@@ -162,7 +186,9 @@ var CFG = {
     { id: 'khon',   name: 'เจ้าภาพผีตาโขน', do: 'ขายให้ขบวนผีตาโขนครบ 15 ชุด',    k: 'khon',  all: 1,  wear: 'mask',    gift: 'หน้ากากผีตาโขน' },
     { id: 'friend', name: 'แบ่งกันกิน',     do: 'ตามจอมหวงของกินทันรวม 3 ครั้ง',   k: 'share', all: 3,  pat: 'donut',    gift: 'บั้งไฟลายโดนัท' },
     { id: 'pride',  name: 'ม่วนนำกัน',      do: 'เดินร่วมขบวนสายรุ้งหนึ่งครั้ง',     k: 'pride', all: 1,  wear: 'rainbow', gift: 'ผ้าคล้องคอสายรุ้ง' },
-    { id: 'gold',   name: 'สามดาว',       do: 'ขับบั้งไฟขึ้นถึงเมืองแถน',           k: 'star3', all: 1,  pat: 'tung',     gift: 'บั้งไฟลายธุง' }
+    { id: 'gold',   name: 'สามดาว',       do: 'ขับบั้งไฟขึ้นถึงเมืองแถน',           k: 'star3', all: 1,  pat: 'tung',     gift: 'บั้งไฟลายธุง' },
+    { id: 'naga',   name: 'มือไวริมโขง',    do: 'เก็บลูกไฟพญานาครวม 20 ดวง',     k: 'naga',  all: 20, wear: 'naga',    gift: 'มงกุฎนาค' },
+    { id: 'bless',  name: 'ลูกรักพญาแถน',   do: 'ได้พรพญาแถนครบทั้ง 12 อย่าง',    k: 'seen',  all: 12, wear: 'pin',     gift: 'ปิ่นเมืองแถน' }
   ]
 };
 if (typeof module !== 'undefined') module.exports = CFG;

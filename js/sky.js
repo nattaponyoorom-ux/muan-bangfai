@@ -5,13 +5,14 @@ var SKY = (function (C, ROUND) {
   var KIND = { kite: { r: 4.6, a: 0.34, s: 1.5 }, bird: { r: 3, a: 1, s: 0.85 }, talai: { r: 3.6, a: 1, s: 1.5 }, cloud: { r: 6.6, a: 0.05, s: 0.5 }, rocket: { r: 3.4, a: 0, s: 0 }, star: { r: 3, a: 0, s: 0 }, lamp: { r: 4, a: 0.1, s: 0.6 } };
   // แต่ละชั้นฟ้าเจอของไม่เหมือนกัน และบรรยากาศของงานวันนั้นเปลี่ยนสัดส่วน
   var ZONE = [[0, ['kite', 'kite', 'bird', 'talai']], [750, ['cloud', 'bird', 'cloud', 'talai']], [1500, ['cloud', 'star', 'rocket', 'cloud']], [2400, ['star', 'rocket', 'star', 'cloud']], [3500, ['lamp', 'star', 'lamp', 'rocket']]];
-  var MOOD = { crowd: 'kite', wind: 'kite', herd: 'bird', mud: 'cloud', rush: 'talai', fair: 'bird' };
+  var NIGHT = ['lamp', 'lamp', 'bird', 'talai'];
+  var MOOD = { naga: 'lamp', crowd: 'kite', wind: 'kite', herd: 'bird', mud: 'cloud', rush: 'talai', fair: 'bird' };
 
   function build(seed, theme, top) {
     var r = ROUND.rng((seed ^ 0x1b873593) | 0), L = [], P = [], y = 130, gap = 0, n = 0, i; for (i = 0; i < 3; i++) r();
     while (y < top) {
       var z = 0; for (i = 0; i < ZONE.length; i++) if (y >= ZONE[i][0]) z = i;
-      var k = r() < 0.3 && MOOD[theme] && z < 3 ? MOOD[theme] : ZONE[z][1][Math.floor(r() * 4)], q = KIND[k], hard = Math.min(1, y / 3600); gap = Math.max(-0.78, Math.min(0.78, gap + (r() - 0.5) * (0.9 + hard * 0.7)));
+      var k = r() < 0.3 && MOOD[theme] && z < 3 ? MOOD[theme] : (z === 0 && theme === 'naga' ? NIGHT : ZONE[z][1])[Math.floor(r() * 4)], q = KIND[k], hard = Math.min(1, y / 3600); gap = Math.max(-0.78, Math.min(0.78, gap + (r() - 0.5) * (0.9 + hard * 0.7)));
       n++;
       // ช่องโล่งอยู่ที่ gap เสมอ ของกีดขวางวางรอบๆ จึงผ่านได้ทุกแถว
       if (q.a >= 1) L.push({ k: k, y: y, x: 0, a: 1.12, s: q.s * (0.85 + r() * 0.4) * (r() < 0.5 ? -1 : 1), p: r() * 6.283, r: q.r });
@@ -55,6 +56,9 @@ var SKY = (function (C, ROUND) {
       } else if (!q.near && l < s + 2.6 && dy < 1 && f.safe <= 0 && f.fuel > 0) { q.near = 1; f.near++; f.fuel += K.near; f.fx.push({ k: 'near', x: f.x, y: f.h }); }
     }
   }
-  return { create: create, step: step, at: at, build: build, U: U };
+  function add(f, n) { // เมฆฝนที่เพื่อนส่งมา ลอยขวางข้างหน้า
+    var q = { k: 'cloud', y: f.h + 78, x: Math.max(-0.8, Math.min(0.8, f.x)), a: 0.26, s: 0.9, p: f.t * 0.9, r: KIND.cloud.r, d: 0, from: n }, i = f.i; while (i < f.L.length && f.L[i].y < q.y) i++; f.L.splice(i, 0, q);
+  }
+  return { add: add, create: create, step: step, at: at, build: build, U: U };
 })(typeof CFG !== 'undefined' ? CFG : require('./config.js'), typeof ROUND !== 'undefined' ? ROUND : require('./round.js'));
 if (typeof module !== 'undefined') module.exports = SKY;

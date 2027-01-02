@@ -7,8 +7,8 @@ var CORE = (function (C, ROUND) {
 
   function create(o) {
     o = o || {};
-    var d = ROUND.make(o.seed || 1, o.rules || 2), r = rng(o.seed || 1), s = {
-      seed: o.seed || 1, r: r, t: 0, rules: d.rules, d: d, m: d.map, theme: d.theme, pow: {}, offer: d.offers.length ? 0 : -1, picks: [], size: 1, mue: 0, windX: 0, sold30: 0, ask: null, pouch: null, rainT: 6, birdT: 0, high: 0, land: 0, online: !!o.online, who: o.who || ['fai'], lead: o.lead || 'fai',
+    var d = ROUND.make(o.seed || 1, o.rules || 3), r = rng(o.seed || 1), s = {
+      seed: o.seed || 1, r: r, t: 0, rules: d.rules, d: d, m: d.map, theme: d.theme, pow: {}, offer: d.offers.length ? 0 : -1, picks: [], size: 1, mue: 0, windX: 0, sold30: 0, ask: null, pouch: null, boat: null, nagas: [], flock: [], invite: null, mini: null, away: 0, rainT: 6, birdT: 0, high: 0, land: 0, online: !!o.online, who: o.who || ['fai'], lead: o.lead || 'fai',
       p: { x: -4, y: -1.6, dir: 0, moving: false, stack: [], money: 0, stun: 0, safe: 0, mud: 0, mudT: 0, slipT: 0, boost: 0, boostV: 1, soot: 0, gT: 0, dT: 0 },
       own: {}, paid: {}, dwell: 0, dwellId: null, stalls: {}, helpers: [], drops: [],
       bamboo: 0, launch: 0, done: false, doneAt: 0, built: 0,
@@ -33,7 +33,7 @@ var CORE = (function (C, ROUND) {
   function speed(s) {
     var v = C.player.speed * C.shoes[s.own.shoes2 ? 2 : s.own.shoes1 ? 1 : 0];
     if (s.p.boost > 0) v *= s.p.boostV;
-    if (s.p.mud) v *= C.mud.slow;
+    if (s.p.mud) v *= C.mud.slow; if (s.p.sticky > 0) v *= C.pranks.sticky.slow;
     if (s.pow.run) v *= 1 + PW.run * Math.min(1, (s.p.run || 0) / PW.runIn);
     if (s.pow.big) v *= 1 - PW.bigSlow * Math.min(1, Math.max(0, s.p.stack.length - 14) / (PW.big - 14));
     return v;
@@ -72,16 +72,16 @@ var CORE = (function (C, ROUND) {
   function scatter(s, n) {
     var p = s.p, i, a;
     n = Math.min(n, p.stack.length);
-    for (i = 0; i < n; i++) { a = s.r() * 6.283; s.drops.push({ k: p.stack.pop(), x: clampX(p.x + Math.cos(a) * (0.9 + s.r())), y: clampY(p.y + Math.sin(a) * (0.9 + s.r())), t: 12, hold: 0.9, fx: p.x, fy: p.y }); }
+    for (i = 0; i < n; i++) { a = s.r() * 6.283; s.drops.push({ k: p.stack.pop(), x: clampX(p.x + Math.cos(a) * (0.9 + s.r())), y: clampY(p.y + Math.sin(a) * (0.9 + s.r()), s), t: 12, hold: 0.9, fx: p.x, fy: p.y }); }
     return n;
   }
   function clampX(x) { return Math.max(C.bounds.x0, Math.min(C.bounds.x1, x)); }
-  function clampY(y) { return Math.max(C.bounds.y0, Math.min(C.bounds.y1, y)); }
+  function clampY(y, s) { return Math.max(C.bounds.y0, Math.min(s && s.m.y1 || C.bounds.y1, y)); }
 
   function movePlayer(s, dt, ix, iy) {
     var p = s.p, m = Math.hypot(ix, iy), v;
     p.moving = false;
-    ['stun', 'safe', 'boost', 'soot', 'mudT', 'slipT'].forEach(function (k) { if (p[k] > 0) p[k] = Math.max(0, p[k] - dt); });
+    ['stun', 'safe', 'boost', 'soot', 'mudT', 'slipT', 'sticky', 'smoke'].forEach(function (k) { if (p[k] > 0) p[k] = Math.max(0, p[k] - dt); });
     p.mud = inMud(s, p) ? 1 : 0;
     if (p.mud) {
       if (!p.mudT) fx(s, 'mud', { x: p.x, y: p.y });
@@ -95,7 +95,7 @@ var CORE = (function (C, ROUND) {
     p.still = 0; p.run = Math.min(PW.runIn, (p.run || 0) + dt);
     if (m > 1) { ix /= m; iy /= m; }
     v = speed(s) * dt; p.x += ix * v + s.windX * C.themes.wind.push * Math.min(1, m) * dt; p.y += iy * v; p.dir = Math.atan2(iy, ix); p.moving = true;
-    pushOut(s, p); p.x = clampX(p.x); p.y = clampY(p.y);
+    pushOut(s, p); p.x = clampX(p.x); p.y = clampY(p.y, s);
   }
   function inMud(s, p) { for (var i = 0; i < s.m.muds.length; i++) { var q = s.m.muds[i]; if (Math.hypot(p.x - q.x, (p.y - q.y) * 1.2) < q.r) return q; } return null; }
   function pushOut(s, p) { // หนองน้ำเดินทะลุไม่ได้
@@ -162,7 +162,7 @@ var CORE = (function (C, ROUND) {
   function lift(s) { // จุดบั้งไฟ: ครบแล้ว หรือหมดเวลาในห้องแข่งก็จุดเท่าที่ทำได้
     if (s.done) return; s.early = !s.own.deco; s.done = true; s.doneAt = s.t; if (!s.early && (!s.online || s.rules > 1)) score(s, 'fin', s.online ? 0 : C.points.left * Math.max(0, Math.ceil(C.points.until - s.t))); fx(s, 'launch', {});
   }
-  function powder(s, n, x, y) { s.mue += n; fx(s, 'powder', { n: n, x: x == null ? s.p.x : x, y: y == null ? s.p.y : y }); }
+  function powder(s, n, x, y) { if (s.rules > 2) n = Math.min(n, C.fuel.bagMax - s.mue); if (n <= 0) return; s.mue += n; fx(s, 'powder', { n: n, x: x == null ? s.p.x : x, y: y == null ? s.p.y : y }); }
   // หมื่อในบั้งไฟมาจากไหนบ้าง: ทำงานบุญได้ดีแค่ไหน บั้งไฟก็ขึ้นได้สูงแค่นั้น
   function fuel(s, first) {
     var F = C.fuel, q = C.rockets[s.size], l = [], part = s.early ? F.part + (1 - F.part) * Math.max(0, Math.min(1, (progress(s) - 0.4) / 0.6)) : 1;
@@ -215,7 +215,7 @@ var CORE = (function (C, ROUND) {
         if (st.cook >= s.d.goods[k].cook) {
           st.cook = 0; st.raw--; s.sold++; s.chain++; s.chainT = C.points.gap; if (s.chain > s.best) s.best = s.chain; if (s.chain % C.points.every === 0 || C.points.early.indexOf(s.chain) >= 0) score(s, 'chain');
           if (s.pow.fuse && s.sold % PW.fuse === 0 && s.sold30 < PW.fuseMax) { s.sold30 += PW.fuseN; powder(s, PW.fuseN, st.x, -4.4); }
-          var pay = s.d.goods[k].price * (s.pow.combo ? 1 + Math.min(PW.comboMax, s.chain / PW.combo) : 1) * (par ? s.d.events.parade.pay : front.pair ? c.couplePay : 1) * (s.tip > 0 ? s.d.events.stray.tip : 1);
+          var pay = s.d.goods[k].price * (s.pow.combo ? 1 + Math.min(PW.comboMax, s.chain / PW.combo) : 1) * (par ? s.d.events.parade.pay : front.pair ? c.couplePay : 1) * (s.tip > 0 ? C.events.stray.tip : 1);
           pay = Math.round(pay); st.cash += pay; s.earned += pay; fx(s, 'sell', { it: k, n: pay, x: st.x, y: st.y });
           u = par || front; u.got++;
           if (u.got >= u.want) { if (par) { par.st = 'leave'; score(s, 'khon'); } else { u.st = 'leave'; u.ox = st.x + (u.id % 2 ? 4 : -4); } fx(s, 'happy', { x: u.x, y: u.y }); }
@@ -251,7 +251,7 @@ var CORE = (function (C, ROUND) {
 
   function addBuffalo(s, from) {
     var side = s.p.x > 0 ? -1 : 1;
-    s.buffalo.push({ x: side * 10.5, y: clampY(s.p.y + 1), st: 'warn', t: (s.d.events.buffalo || C.events.buffalo).warn, from: from || null, face: -side });
+    s.buffalo.push({ x: side * 10.5, y: clampY(s.p.y + 1, s), st: 'warn', t: (s.d.events.buffalo || C.events.buffalo).warn, from: from || null, face: -side });
     fx(s, 'buffalo', { from: from || null });
   }
   function threat(s) { return s.buffalo.length || s.thief || s.stray || s.hoarder || s.muddle; }
@@ -264,11 +264,14 @@ var CORE = (function (C, ROUND) {
     for (n in s.next) {
       if (s.t < s.next[n]) continue;
       var bad = n === 'buffalo' || n === 'chicken' || n === 'stray' || n === 'hoarder' || n === 'muddle';
-      if (bad && (threat(s) || s.quiet > 0) || n === 'ask' && s.ask) continue;
+      if (bad && (threat(s) || s.quiet > 0 || s.away) || (n === 'ask' || n === 'boat') && (s.ask || s.boat) || (n === 'drum' || n === 'race') && (s.invite || s.mini)) continue;
       if (n === 'pride' && s.parade || n === 'parade' && s.pride) continue; // ขบวนมาทีละขบวน
       s.next[n] = s.t + between(s.r, n === 'buffalo' && s.pow.gold ? PW.goldEvery : E[n].every);
       if (bad) s.quiet = C.events.gap * (s.theme === 'herd' || s.pow.gold ? 0.5 : 1);
       if (n === 'ask') newAsk(s);
+      if (n === 'drum' || n === 'race') { var iq = n === 'drum' ? { x: s.m.t.stage.x + (s.m.river ? (s.m.flip ? -1.7 : 1.7) : 0), y: s.m.t.stage.y - (s.m.river ? 1 : 0) } : spot(s, 2.5); s.invite = { k: n, x: iq.x, y: iq.y, t: E[n].stay, in: 0 }; fx(s, 'invite', { it: n }); }
+      if (n === 'naga') { var nn = Math.round(between(s.r, E.naga.n)), nx = (s.r() * 2 - 1) * 5.5, nd = s.p.x > nx ? -1 : 1; if (Math.abs(nx) > 3) nd = nx > 0 ? -1 : 1; for (i = 0; i < nn; i++) { s.nagas.push({ x: clampX(nx), t: -i * E.naga.gap }); nx += nd * (2 + s.r() * 0.9); if (Math.abs(nx) > 7.4) { nd = -nd; nx += nd * 4; } } fx(s, 'naga', { n: nn }); }
+      if (n === 'boat') { var bo = KINDS.filter(function (k) { return s.stalls[k].open; }), bk = bo[Math.floor(s.r() * bo.length)]; s.boat = { k: bk, n: Math.max(8, Math.min(26, Math.round(Math.min(cap(s), 24) * (0.9 + s.r() * 0.3)))), got: 0, x: s.m.dock.x > 0 ? 15 : -15, st: 'come', t: E.boat.stay, dT: 0 }; fx(s, 'boat', { it: bk, n: s.boat.n }); }
       if (n === 'buffalo') addBuffalo(s);
       if (n === 'chicken') {
         var best = null; KINDS.forEach(function (k) { if (s.stalls[k].open && s.stalls[k].raw >= 3 && (!best || s.stalls[k].raw > s.stalls[best].raw)) best = k; });
@@ -292,30 +295,22 @@ var CORE = (function (C, ROUND) {
       else if (b.st === 'chase') {
         go(b, p, B.speed * dt); pushOut(s, b);
         if (inMud(s, b)) { var bp = B.mudPay; if (s.pow.gold) { n = 0; KINDS.forEach(function (k) { if (s.stalls[k].open) n++; }); bp += PW.goldPay[Math.min(2, Math.max(0, n - 2))]; } b.st = 'mud'; b.t = 5; p.money += bp; s.earned += bp; fx(s, 'buffaloMud', { x: b.x, y: b.y, n: bp }); score(s, 'mud'); }
-        else if (dist(b, p) < B.hit && p.safe <= 0) {
+        else if (dist(b, p) < B.hit && p.safe <= 0 && !s.away) {
           var lost = scatter(s, Math.min(B.dropMax, Math.ceil(p.stack.length * B.drop)));
           p.stun = B.stun; p.safe = B.safe; s.hits++; b.st = 'home'; b.t = 6; fx(s, 'hit', { n: lost, x: p.x, y: p.y });
         } else if (b.t <= 0) { b.st = 'home'; b.t = 6; fx(s, 'tired', { x: b.x, y: b.y }); score(s, 'dodge'); }
       } else if (b.st === 'mud') { if (b.t <= 0) { b.st = 'home'; b.t = 6; } }
       else { go(b, { x: b.x > 0 ? 12 : -12, y: b.y }, 2.6 * dt); if (Math.abs(b.x) > 10.8 || b.t <= 0) s.buffalo.splice(i, 1); }
     }
-    // ไก่จอมขโมย
-    var h = s.thief, K = E.chicken;
-    if (h) {
-      if (h.st !== 'home' && dist(h, p) < K.reach && p.stun <= 0) {
-        s.stalls[h.k].raw = Math.min(C.rawMax, s.stalls[h.k].raw + h.n); p.money += K.reward; s.earned += K.reward; fx(s, 'caught', { x: h.x, y: h.y, n: K.reward }); score(s, 'hen'); h.n = 0; h.st = 'home';
-      } else if (h.st === 'come') { if (go(h, { x: s.stalls[h.k].x + 0.2, y: -4.2 }, K.speed * dt)) { h.st = 'steal'; h.t = 0; } }
-      else if (h.st === 'steal') {
-        h.t += dt;
-        if (h.t > K.steal) { h.t = 0; if (s.stalls[h.k].raw > 0) { s.stalls[h.k].raw--; h.n++; } else h.st = 'flee'; if (h.n >= K.max) h.st = 'flee'; }
-      } else if (go(h, { x: h.x > 0 ? 11 : -11, y: 4 }, K.speed * (h.st === 'home' ? 1.6 : 0.9) * dt) || Math.abs(h.x) > 10) { if (h.n) fx(s, 'stolen', { n: h.n }); s.thief = null; }
-    }
+    // ไก่จอมขโมย กับไก่ยกเล้าที่เพื่อนส่งมา
+    if (s.thief && hen(s, s.thief, E.chicken || C.events.chicken, dt)) s.thief = null;
+    for (i = s.flock.length - 1; i >= 0; i--) if (hen(s, s.flock[i], C.pranks.hens, dt)) s.flock.splice(i, 1);
     // บั้งไฟหลงทาง
     var y = s.stray;
     if (y) {
-      y.t += dt; var vx = 5.2, a = Math.sin(y.t * 5.5) * 1.1; y.a = a; y.x += Math.cos(a) * vx * dt; y.y = clampY(y.y + Math.sin(a) * vx * dt);
+      y.t += dt; var vx = 5.2, a = Math.sin(y.t * 5.5) * 1.1; y.a = a; y.x += Math.cos(a) * vx * dt; y.y = clampY(y.y + Math.sin(a) * vx * dt, s);
       if (!y.hit && dist(y, p) < 0.8 && p.stun <= 0) { y.hit = true; p.stun = E.stray.stun; p.soot = 6; fx(s, 'boom', { x: p.x, y: p.y }); }
-      if (y.t > E.stray.last || y.x > 10) { s.stray = null; s.tip = E.stray.tipFor; fx(s, 'tip', {}); if (!y.hit) score(s, 'stray'); if (s.theme === 'rush' && !s.pouch) { var pq = { x: clampX(y.x - 4 - s.r() * 8), y: clampY(y.y) }; pushOut(s, pq); s.pouch = { x: clampX(pq.x), y: Math.max(-2.4, pq.y), t: 22 }; fx(s, 'pouch', {}); } }
+      if (y.t > E.stray.last || y.x > 10) { s.stray = null; s.tip = E.stray.tipFor; fx(s, 'tip', {}); if (!y.hit) score(s, 'stray'); if (s.theme === 'rush' && !s.pouch) { var pq = { x: clampX(y.x - 4 - s.r() * 8), y: clampY(y.y, s) }; pushOut(s, pq); s.pouch = { x: clampX(pq.x), y: Math.max(-2.4, pq.y), t: 22 }; fx(s, 'pouch', {}); } }
     }
     // ส้มตำเผ็ด
     if (s.spicy) { s.spicy.t -= dt; if (dist(s.spicy, p) < 0.9) { boost(s, E.spicy.boost, E.spicy.last); s.spicy = null; fx(s, 'spicy', { x: p.x, y: p.y }); score(s, 'hot'); } else if (s.spicy.t <= 0) s.spicy = null; }
@@ -329,8 +324,8 @@ var CORE = (function (C, ROUND) {
       else if (dz < Z.see) {
         z.st = 'run'; if (!(z.said > s.t)) { z.said = s.t + 4; fx(s, 'noShare', { x: z.x, y: z.y }); }
         var ax = (z.x - p.x) / dz, ay = (z.y - p.y) / dz; if (z.x > 7.4 && ax > 0 || z.x < -7.4 && ax < 0) { ax = 0; ay = ay < 0 ? -1 : 1; } if (z.y > 11.4 && ay > 0 || z.y < -3.9 && ay < 0) { ay = 0; ax = ax || (z.x > 0 ? -1 : 1); }
-        z.face = ax; z.moving = true; z.x = clampX(z.x + ax * Z.speed * dt); z.y = clampY(z.y + ay * Z.speed * dt); pushOut(s, z);
-      } else { z.st = 'stroll'; z.turn -= dt; if (z.turn <= 0) { z.turn = 2.5; z.tx = -6 + s.r() * 12; z.ty = -2 + s.r() * 11; } go(z, { x: z.tx, y: z.ty }, 1.5 * dt); pushOut(s, z); }
+        z.face = ax; z.moving = true; z.x = clampX(z.x + ax * Z.speed * dt); z.y = clampY(z.y + ay * Z.speed * dt, s); pushOut(s, z);
+      } else { z.st = 'stroll'; z.turn -= dt; if (z.turn <= 0) { z.turn = 2.5; z.tx = -6 + s.r() * 12; z.ty = -2 + s.r() * (s.m.y1 ? 9 : 11); } go(z, { x: z.tx, y: z.ty }, 1.5 * dt); pushOut(s, z); }
     }
     // คนจดออเดอร์เผลอ: ป้ายร้านสลับกันชั่วครู่ ไม่กระทบของหรือเงิน
     if (s.muddle) { s.muddle.t -= dt; if (dist(s.muddle, p) < E.muddle.reach && p.stun <= 0) { p.money += E.muddle.pay; s.earned += E.muddle.pay; fx(s, 'fixed', { x: s.muddle.x, y: s.muddle.y, n: E.muddle.pay }); s.muddle = null; score(s, 'fix'); } else if (s.muddle.t <= 0) s.muddle = null; }
@@ -360,13 +355,45 @@ var CORE = (function (C, ROUND) {
         }
       }
     }
+    // มีคนชวนเล่นมินิเกม: เดินเข้าไปหาเองถึงจะเริ่ม
+    var v = s.invite; if (v) { v.t -= dt; if (v.t <= 0) s.invite = null; else if (dist(v, p) < E[v.k].reach && p.stun <= 0) { v.in += dt; if (v.in > 0.55) { s.mini = { k: v.k, seed: Math.floor(s.r() * 1e9) }; s.away = 1; s.invite = null; fx(s, 'mini', { it: v.k }); } } else v.in = 0; }
+    // ลูกไฟพญานาค: ผุดจากน้ำเงียบๆ ลอยต่ำอยู่ครู่เดียวแล้วขึ้นฟ้าหายไป
+    var N = E.naga; for (i = s.nagas.length - 1; i >= 0; i--) { var b2 = s.nagas[i]; b2.t += dt; if (b2.t > N.warn && b2.t < N.warn + N.low && Math.abs(b2.x - p.x) < N.reach * (s.pow.mag ? 1.5 : 1) && p.y > s.m.y1 - 2 && p.stun <= 0) { n = 0; KINDS.forEach(function (k) { if (s.stalls[k].open) n++; }); n = N.pay[Math.max(0, n - 1)]; p.money += n; s.earned += n; s.nagas.splice(i, 1); fx(s, 'nagaGot', { x: b2.x, y: s.m.river - 0.2, n: n }); score(s, 'naga'); powder(s, N.powder, p.x, p.y); } else if (b2.t > N.warn + N.low + 3) s.nagas.splice(i, 1); }
+    // เรือไฟแวะโป๊ะ: เหมาของจำนวนมากในราคาสูง
+    var T = s.boat, Bt = E.boat; if (T) {
+      if (T.st === 'come') { T.x += (s.m.dock.x - T.x) * Math.min(1, dt * 1.1) + (s.m.dock.x > T.x ? 1 : -1) * dt * 0.8; if (Math.abs(T.x - s.m.dock.x) < 0.25) T.st = 'wait'; }
+      else if (T.st === 'wait') { T.t -= dt; T.dT -= dt; if (T.t <= 0) { T.st = 'leave'; fx(s, 'boatOut', {}); } else if (dist(s.m.dock, p) < Bt.reach && p.stun <= 0 && T.dT <= 0) { i = p.stack.lastIndexOf(T.k); if (i >= 0) { p.stack.splice(i, 1); T.got++; T.dT = 0.06; fx(s, 'give', { it: T.k, x: T.x, y: s.m.river + 0.4 }); if (T.got >= T.n) { var tp = Math.round(T.n * s.d.goods[T.k].price * Bt.pay / 5) * 5; p.money += tp; s.earned += tp; T.st = 'leave'; fx(s, 'boated', { x: s.m.dock.x, y: s.m.dock.y, n: tp }); score(s, 'boat'); powder(s, Bt.powder); } } } }
+      else { T.x += (T.x < s.m.dock.x - 0.3 || s.m.dock.x < 0 ? -1 : 1) * dt * 3.4; if (Math.abs(T.x) > 15) s.boat = null; }
+    }
     if (s.pouch) { s.pouch.t -= dt; if (dist(s.pouch, p) < (s.pow.mag ? 2.4 : 1)) { powder(s, C.themes.rush.pouch, s.pouch.x, s.pouch.y); s.pouch = null; } else if (s.pouch.t <= 0) s.pouch = null; }
     powers(s, dt);
   }
+  function hen(s, h, K, dt) { // จบแล้วคืน true
+    var p = s.p;
+    if (h.st !== 'home' && dist(h, p) < K.reach && p.stun <= 0) {
+      s.stalls[h.k].raw = Math.min(C.rawMax, s.stalls[h.k].raw + h.n); p.money += K.reward; s.earned += K.reward; fx(s, 'caught', { x: h.x, y: h.y, n: K.reward }); score(s, 'hen'); h.n = 0; h.st = 'home';
+    } else if (h.st === 'come') { if (go(h, { x: s.stalls[h.k].x + 0.2, y: -4.2 }, K.speed * dt)) { h.st = 'steal'; h.t = 0; } }
+    else if (h.st === 'steal') {
+      h.t += dt;
+      if (h.t > K.steal) { h.t = 0; if (s.stalls[h.k].raw > 0) { s.stalls[h.k].raw--; h.n++; } else h.st = 'flee'; if (h.n >= K.max) h.st = 'flee'; }
+    } else if (go(h, { x: h.x > 0 ? 11 : -11, y: 4 }, K.speed * (h.st === 'home' ? 1.6 : 0.9) * dt) || Math.abs(h.x) > 10) { if (h.n) fx(s, 'stolen', { n: h.n }); return true; }
+    return false;
+  }
+  // ของแกล้งจากเพื่อนในห้องออนไลน์
+  function prank(s, k, from) {
+    if (s.done || !C.pranks[k]) k = 'buffalo'; if (s.done) return; if (k === 'buffalo') return addBuffalo(s, from); var q = C.pranks[k], o = KINDS.filter(function (k) { return s.stalls[k].open; }), i;
+    if (k === 'sticky' || k === 'smoke') s.p[k] = q.last; if (k === 'hens') for (i = 0; i < q.n; i++) s.flock.push({ k: o[i % o.length], x: (i % 2 ? 1 : -1) * 9, y: 1 + i * 1.6, st: 'come', n: 0, t: -i * 0.4 }); fx(s, 'prank', { it: k, from: from });
+  }
+  // มินิเกมจบ: g = 0 ถึง 1 ของการตีกลอง หรืออันดับ 0 ถึง 3 ของการแข่งควาย
+  function prize(s, k, g) {
+    var M = C.mini[k], top = 0, w, pay, pw; s.mini = null; s.away = 0; s.p.safe = 2.5; if (g == null) return null; KINDS.forEach(function (q) { if (s.stalls[q].open) top = Math.max(top, s.d.goods[q].price); });
+    if (k === 'drum') { w = g >= 0.85 ? 2 : g >= 0.5 ? 1 : 0; pay = M.pay * top * (0.35 + g * 0.85); pw = M.powder[w]; if (w) s.tip = M.tip * w; } else { w = 3 - g; pay = M.pay * top * [1.25, 0.85, 0.55, 0.35][g]; pw = M.powder[g]; }
+    pay = Math.round(pay / 5) * 5; s.p.money += pay; s.earned += pay; powder(s, pw); score(s, k, w * 10); return { pay: pay, powder: pw, w: w };
+  }
   function spot(s, far) { // จุดว่างบนลาน ไม่ทับหนอง ลาน แผ่นปลดล็อก หรือที่เก็บของ
     for (var i = 0; i < 40; i++) {
-      var q = { x: -7 + s.r() * 14, y: -1.6 + s.r() * 12 }, e = Math.hypot((q.x - s.m.pond.x) / (s.m.pond.rx + 0.5), (q.y - s.m.pond.y) / (s.m.pond.ry + 0.5)), ok = e > 1 && dist(q, s.m.pad) > 2.1 && dist(q, s.p) > (far || 0) && !inMud(s, q), k;
-      for (k in s.m.sources) if (dist(q, s.m.sources[k]) < s.m.sources[k].r + 0.2) ok = false; s.d.tiles.forEach(function (t) { if (dist(q, t) < 1.25) ok = false; }); if (Math.abs(q.x - s.m.stage.x) < 2.7 && q.y > s.m.stage.y - 2) ok = false; if (ok) return q;
+      var q = { x: -7 + s.r() * 14, y: -1.6 + s.r() * (s.m.y1 ? 8 : 12) }, e = Math.hypot((q.x - s.m.pond.x) / (s.m.pond.rx + 0.5), (q.y - s.m.pond.y) / (s.m.pond.ry + 0.5)), ok = e > 1 && dist(q, s.m.pad) > 2.1 && dist(q, s.p) > (far || 0) && !inMud(s, q), k;
+      for (k in s.m.sources) if (dist(q, s.m.sources[k]) < s.m.sources[k].r + 0.2) ok = false; s.d.tiles.forEach(function (t) { if (dist(q, t) < 1.25) ok = false; }); if (Math.abs(q.x - s.m.stage.x) < 2.7 && q.y > s.m.stage.y - 2) ok = false; if (s.m.dock && dist(q, s.m.dock) < 1.9) ok = false; if (ok) return q;
     } return { x: 0, y: -1.8 };
   }
   function newAsk(s) {
@@ -374,7 +401,7 @@ var CORE = (function (C, ROUND) {
   }
   function powers(s, dt) {
     var p = s.p, i;
-    if (s.pow.rain) { s.rainT -= dt; if (s.rainT <= 0) { s.rainT = PW.rainEvery; var o = s.d.order.filter(function (k) { return s.stalls[k].open; }), k = s.r() < 0.7 ? o[o.length - 1] : o[Math.floor(s.r() * o.length)], q = spot(s, 2); for (i = 0; i < PW.rainN && s.drops.length < 50; i++) { var a = i * 2.4; s.drops.push({ k: k, x: clampX(q.x + Math.cos(a) * 0.38 * Math.sqrt(i)), y: clampY(q.y + Math.sin(a) * 0.38 * Math.sqrt(i)), t: 15, hold: 0.9, sky: 1, fx: q.x, fy: q.y }); } fx(s, 'rain', { x: q.x, y: q.y }); } }
+    if (s.pow.rain) { s.rainT -= dt; if (s.rainT <= 0) { s.rainT = PW.rainEvery; var o = s.d.order.filter(function (k) { return s.stalls[k].open; }), k = s.r() < 0.7 ? o[o.length - 1] : o[Math.floor(s.r() * o.length)], q = spot(s, 2); for (i = 0; i < PW.rainN && s.drops.length < 50; i++) { var a = i * 2.4; s.drops.push({ k: k, x: clampX(q.x + Math.cos(a) * 0.38 * Math.sqrt(i)), y: clampY(q.y + Math.sin(a) * 0.38 * Math.sqrt(i), s), t: 15, hold: 0.9, sky: 1, fx: q.x, fy: q.y }); } fx(s, 'rain', { x: q.x, y: q.y }); } }
     if (s.pow.bird) { s.birdT -= dt; if (s.birdT <= 0 && p.stack.length >= cap(s)) { var l = []; for (i = p.stack.length - 1; i >= 0; i--) { var kk = p.stack[i]; if (s.stalls[kk] && s.stalls[kk].raw < C.rawMax) { s.stalls[kk].raw++; p.stack.splice(i, 1); l.push(kk); } } if (l.length) { s.birdT = PW.bird; if (l.length >= C.points.load) score(s, 'haul'); fx(s, 'bird', { l: l, x: s.stalls[l[0]].x }); } } }
   }
 
@@ -414,6 +441,6 @@ var CORE = (function (C, ROUND) {
     var q = M.sources[best]; return s.goal = { type: 'pick', k: best, x: q.x + 0.2, y: q.y - 0.4 };
   }
 
-  return { create: create, step: step, goal: goal, progress: progress, visible: visible, cap: cap, speed: speed, addBuffalo: addBuffalo, tileOf: tileOf, poles: poles, bless: bless, resize: resize, lift: lift, fuel: fuel, landed: landed, skyStars: skyStars, KINDS: KINDS, rush: rush, count: count, dist: dist, rng: rng };
+  return { create: create, step: step, goal: goal, progress: progress, visible: visible, cap: cap, speed: speed, addBuffalo: addBuffalo, prank: prank, prize: prize, tileOf: tileOf, poles: poles, bless: bless, resize: resize, lift: lift, fuel: fuel, landed: landed, skyStars: skyStars, KINDS: KINDS, rush: rush, count: count, dist: dist, rng: rng };
 })(typeof CFG !== 'undefined' ? CFG : require('./config.js'), typeof ROUND !== 'undefined' ? ROUND : require('./round.js'));
 if (typeof module !== 'undefined') module.exports = CORE;
