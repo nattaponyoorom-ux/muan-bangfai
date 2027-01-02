@@ -21,8 +21,16 @@
   var calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { } SCENE.setCalm(calm); FLY.setCalm(calm);
   var bestHigh = Math.max(0, +sv.high || 0), seen = {}, ask = null, FL = null, MG = null; if (sv.seen && typeof sv.seen === 'object') for (var sk in C.powers) if (sv.seen[sk]) seen[sk] = 1; // ความสูงที่ดีที่สุดกับพรที่เคยได้
 
+  // เครื่องไหนวาดไม่ทัน ลดความละเอียดลงทีละขั้น ถ้าลดแล้วไม่ลื่นขึ้น (เช่นโหมดประหยัดแบต) ก็กลับไปคมเท่าเดิม
+  var cap = 2.5, pace = { n: 0, ms: 0, was: 0, d: 0, off: false };
+  function dens(d) { cap = D = d; cv.width = Math.round(W * D); cv.height = Math.round(H * D); }
+  function keepUp(ms) {
+    if (pace.off || ms <= 0 || ms > 250 || scene !== 'play' && scene !== 'fly') return; pace.ms += ms; if (++pace.n < 80) return; var a = pace.ms / pace.n; pace.n = pace.ms = 0;
+    if (pace.was) { if (a > pace.was * 0.88) { dens(pace.d); pace.off = true; return; } pace.was = 0; }
+    if (a > 23 && D > 1.05) { pace.was = a; pace.d = D; dens(Math.max(1, D * 0.75)); }
+  }
   function fit() {
-    if (typing()) return; W = self.innerWidth || 390; H = self.innerHeight || 700; D = Math.min(2.5, self.devicePixelRatio || 1); if (W < 50 || H < 50) return;
+    if (typing()) return; W = self.innerWidth || 390; H = self.innerHeight || 700; D = Math.min(cap, self.devicePixelRatio || 1); if (W < 50 || H < 50) return;
     u = Math.max(0.6, Math.min(W / 390, H / 640, 1.55)); cv.width = Math.round(W * D); cv.height = Math.round(H * D);
     V = { VW: W / u, VH: H / u, sc: Math.round(u * D * 20) / 20 }; A.setScale(V.sc);
   }
@@ -523,7 +531,7 @@
   /* ---------- วงรอบ ---------- */
   var VIEWS = { home: home, play: play, launch: launch, places: places, fly: flyView, result: result, wedding: wedding, couple: coupleView, badges: badgesView, cast: cast, edit: editor, online: online, join: joinView, room: roomView };
   function frame(now) {
-    var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; t += dt; sT += dt; if (Math.abs((self.innerWidth || W) - W) > 1 || Math.abs((self.innerHeight || H) - H) > 1) fit();
+    if (last) keepUp(now - last); var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; t += dt; sT += dt; if (Math.abs((self.innerWidth || W) - W) > 1 || Math.abs((self.innerHeight || H) - H) > 1) fit();
     c.setTransform(u * D, 0, 0, u * D, 0, 0); B = []; if (room) room.tick(); VIEWS[scene](dt);
     if (toast) { toast.t -= dt; T(c, toast.s, V.VW / 2, V.VH - 30, 16, '#fff', 'center', FONT, '#4a1528', 6); if (toast.t <= 0) toast = null; }
     syncKeys(); requestAnimationFrame(frame);
