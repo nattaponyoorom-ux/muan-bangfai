@@ -15,7 +15,7 @@ jobs:
           node-version: 22
       - run: npm init -y >/dev/null && npm install playwright
       - run: npx playwright install --with-deps webkit chromium
-      - run: node live.mjs
+      - run: node fps.mjs
         env:
           GAME: https://nattaponyoorom-ux.github.io/muan-bangfai/
       - if: always()
