@@ -71,8 +71,49 @@ var CFG = {
     hoarder: { after: 's_somtam', first: 70, every: [95, 130], stay: 20, see: 3.2, speed: 3.25, reach: 0.95, boost: 1.4, last: 6 },
     muddle:  { after: 's_fish', first: 140, every: [110, 150], last: 8, reach: 1.1, pay: 20 },
     parade:  { after: 'stage', first: 12, every: [110, 140], want: 15, pay: 1.5, stay: 40 },
-    pride:   { after: 's_chicken', first: 40, every: [110, 140], n: 8, speed: 1.7, near: 1.7, join: 3 }
+    pride:   { after: 's_chicken', first: 40, every: [110, 140], n: 8, speed: 1.7, near: 1.7, join: 3 },
+    ask:     { first: 18, every: [42, 66], stay: 40, reach: 1.35, pay: 2.4, powder: 6 }   // งานฝาก: คนในงานขอของถึงที่
   },
+
+  // บรรยากาศของแต่ละรอบ สุ่มหนึ่งอย่าง เล่นต่างกันตั้งแต่นาทีแรก
+  themes: {
+    crowd: { name: 'คนแห่มาเต็มงาน',  say: 'ลูกค้ามาไวเกือบเท่าตัว แต่รอไม่นาน', every: 0.6, line: 6, patience: 30 },
+    wind:  { name: 'ลมแรง',          say: 'วิ่งตามลมไวขึ้น วิ่งทวนลมช้าลง', push: 1.25 },
+    herd:  { name: 'ควายหลุดคอก',     say: 'ควายมาบ่อย ล่อลงโคลนได้เงินเพิ่ม', events: { buffalo: { first: 6, every: [34, 50], mudPay: 90 } }, soon: 1 },
+    mud:   { name: 'ฝนเพิ่งหยุดตก',    say: 'โคลน 3 บ่อ แต่เก็บของไวขึ้น', gather: 0.72 },
+    rush:  { name: 'ซ้อมจุดบั้งไฟ', say: 'บั้งไฟหลงบ่อย ทิ้งถุงหมื่อไว้ให้เก็บ', events: { stray: { first: 12, every: [30, 46] } }, pouch: 5 },
+    fair:  { name: 'ของถูกทั้งงาน',       say: 'ตะกร้า ลูกมือ และของเสริมลด 30%' }
+  },
+
+  // พรพญาแถน: เลือก 1 จาก 3 สามครั้งต่อรอบ late = ไม่โผล่ในครั้งแรก
+  powers: {
+    mag:   { name: 'ขวัญข้าวเรียก',  say: 'เก็บของและเงินได้จากไกล' },
+    twin:  { name: 'มือเป็นระวิง',   say: 'เก็บไวเท่าตัว แต่แบกได้น้อยลง' },
+    run:   { name: 'ตีนไวปานลม',    say: 'ยิ่งวิ่งไม่หยุด ยิ่งไว' },
+    cook:  { name: 'เตาไฟลุก',      say: 'ยืนหน้าร้านไหน ร้านนั้นขายไว 3 เท่า' },
+    rain:  { name: 'ฝนของกิน',      say: 'ของตกจากฟ้าเป็นกอง วิ่งไปเก็บ' },
+    gold:  { name: 'ควายนำโชค',     say: 'ควายมาบ่อย ล่อลงโคลนได้เงินก้อน', late: 1 },
+    combo: { name: 'ลูกคอหมอลำ',    say: 'ขายไม่ขาดมือ ราคาขึ้นถึง 1.6 เท่า' },
+    bird:  { name: 'นกหาบของ',      say: 'ตะกร้าเต็มปุ๊บ นกพาไปส่งร้านให้' },
+    big:   { name: 'แบกไม่อั้น',     say: 'ตะกร้าไม่มีเต็ม แต่ยิ่งหนักยิ่งช้า' },
+    help:  { name: 'ลูกมือคึก',      say: 'วิ่งชนลูกมือ ให้ทำงานไว 3 เท่า', late: 1 },
+    sky:   { name: 'ฝากไว้บนฟ้า',    say: 'บั้งไฟเลี้ยวไว และชนได้ 2 ครั้ง', late: 1 },
+    fuse:  { name: 'ขายได้หมื่อ',    say: 'ขายครบทุก 30 ชุด ได้หมื่อใส่บั้งไฟ' }
+  },
+  power: { mag: 1.7, cashReach: 3.3, twinCap: 0.75, run: 0.75, runIn: 4, cook: 3, rainEvery: 13, rainN: 7, goldEvery: [30, 44], goldPay: [70, 120, 220], combo: 200, comboMax: 0.6, bird: 4, big: 90, bigSlow: 0.45, hot: 9, hotV: 3, fuse: 30, fuseN: 2, fuseMax: 24 },
+
+  // ขนาดบั้งไฟ: เลือกตอนเปิดลาน ใหญ่ขึ้นได้สูงกว่า แต่ใช้ไม้ไผ่กับเงินมากกว่า และเลี้ยวช้ากว่า
+  rockets: [
+    { id: 0, name: 'บั้งไฟหมื่น', bamboo: 14, cost: 0.55, fuel: 80,  turn: 1.3,  say: 'ทำเสร็จไว เลี้ยวคล่อง' },
+    { id: 1, name: 'บั้งไฟแสน',  bamboo: 24, cost: 1,    fuel: 105, turn: 1,    say: 'พอดีทุกอย่าง' },
+    { id: 2, name: 'บั้งไฟล้าน',  bamboo: 36, cost: 1.5,  fuel: 132, turn: 0.76, say: 'ขึ้นสูงสุด แต่ทำนานและเลี้ยวช้า' }
+  ],
+  fuel: { perPoint: 1 / 40, pointMax: 32, soon: 10, soonT: 6 * 60, first: 10, part: 0.5, light: [0, 8, 16] },  // light = จังหวะจุด: ธรรมดา ดี พอดีเป๊ะ
+  goLaunch: 0.7,                         // ยืนในวงเท่านี้แล้วเข้าหน้าจุดบั้งไฟ
+
+  // บนฟ้า: 1 ช่วง = 36 เมตร กว้าง 2 ช่วง
+  sky: { climb: 60, more: 0.005, top: 92, burn: 4.3, burnUp: 0.012, turn: 2.5, hitFuel: 9, slow: 0.55, safe: 1.3, bag: 0.62, mult: 0.01, multMax: 1.5, near: 0.5, ring: 1.5, ringV: 1.75, heaven: 3500, coast: 1.6, max: 120, r: 3.3 },
+  skyStars: [0, 2000, 3500],
 
   // แต้มม่วน: ได้อย่างเดียว ไม่มีหัก แต่ละอย่างนับได้จำกัดครั้ง ถ่วงเวลาจึงไม่คุ้ม
   points: {
@@ -88,13 +129,16 @@ var CFG = {
     stray: { p: 20, max: 3,  name: 'หลบบั้งไฟหลง' },
     hot:   { p: 10, max: 5,  name: 'วิ่งเผ็ดจี๊ด' },
     fin:   { p: 100, max: 1, name: 'จุดบั้งไฟสำเร็จ' },
+    ask:   { p: 40, max: 4,  name: 'ช่วยงานฝาก' },
+    high:  { p: 0, max: 1,   name: 'บั้งไฟขึ้นสูง' },
     early: [10, 25], every: 50, gap: 5, load: 20, // ขายติดกันครบ 10 กับ 25 ก็ได้แต้ม แล้วทุก 50, ขายติดกันกี่ชุด ขาดช่วงได้กี่วินาที หาบกี่ชิ้น
     left: 2, until: 10 * 60              // เวลาที่เหลือจาก 10 นาที วินาทีละ 2 แต้ม (เล่นคนเดียว)
   },
 
   online: {
     min: 2, max: 4, limit: 12 * 60,      // แข่งไม่เกิน 12 นาที
-    bell: 90, bellLast: 60, bellStart: 120, protect: 45, gone: 60, settle: 3, maxPoints: 1300
+    bell: 90, bellLast: 60, bellStart: 120, protect: 45, gone: 60, goneEnd: 30, settle: 3, maxPoints: 1300,
+    call: 45, lateCall: 30, skyMax: 95, maxHigh: 20000   // คนแรกจุดแล้ว ที่เหลือมีเวลาอีก 45 วินาที
   },
   stars: [8 * 60, 11 * 60],              // 3 ดาวภายใน, 2 ดาวภายใน
 
@@ -118,7 +162,7 @@ var CFG = {
     { id: 'khon',   name: 'เจ้าภาพผีตาโขน', do: 'ขายให้ขบวนผีตาโขนครบ 15 ชุด',    k: 'khon',  all: 1,  wear: 'mask',    gift: 'หน้ากากผีตาโขน' },
     { id: 'friend', name: 'แบ่งกันกิน',     do: 'ตามจอมหวงของกินทันรวม 3 ครั้ง',   k: 'share', all: 3,  pat: 'donut',    gift: 'บั้งไฟลายโดนัท' },
     { id: 'pride',  name: 'ม่วนนำกัน',      do: 'เดินร่วมขบวนสายรุ้งหนึ่งครั้ง',     k: 'pride', all: 1,  wear: 'rainbow', gift: 'ผ้าคล้องคอสายรุ้ง' },
-    { id: 'gold',   name: 'สามดาว',       do: 'จุดบั้งไฟภายใน 8 นาที',           k: 'star3', all: 1,  pat: 'tung',     gift: 'บั้งไฟลายธุง' }
+    { id: 'gold',   name: 'สามดาว',       do: 'ขับบั้งไฟขึ้นถึงเมืองแถน',           k: 'star3', all: 1,  pat: 'tung',     gift: 'บั้งไฟลายธุง' }
   ]
 };
 if (typeof module !== 'undefined') module.exports = CFG;
